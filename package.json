@@ -5,7 +5,8 @@
   "main": "build/index.js",
   "scripts": {
     "start": "webpack serve --config webpack.config.demo.js",
-    "build": "webpack && npm run build-modern && npm run build-modern-esm && tsc",
+    "build": "webpack && npm run build-modern && npm run build-modern-esm && tsc && npm run build-themes",
+    "build-themes": "webpack --config webpack.config.themes.js",
     "build-modern": "webpack --config webpack.config.modern.js",
     "build-modern-esm": "webpack --config webpack.config.modern_esm.js",
     "test": "jest --silent",
@@ -52,6 +53,7 @@
     "babel-eslint": "^10.1.0",
     "babel-loader": "^10.1.1",
     "babel-preset-minify": "^0.5.2",
+    "copy-webpack-plugin": "^14.0.0",
     "core-js": "^3.51.0",
     "css-loader": "^7.1.5",
     "css-minimizer-webpack-plugin": "^8.0.0",
@@ -111,5 +113,8 @@
       "jsx",
       "node"
     ]
+  },
+  "dependencies": {
+    "wanakana": "^5.3.1"
   }
 }
