@@ -1,0 +1,231 @@
+/** v4 visual baseline. Existing class names and typing behavior are retained. */
+.hg-theme-default {
+  background: #f5f5f5;
+  color: #303030;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+  padding: 8px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow: visible;
+  position: relative;
+}
+.hg-theme-default .hg-button {
+  background: #fff;
+  color: #303030;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  height: 48px;
+  box-shadow: none;
+}
+.hg-theme-default button.hg-button { font-size: 17px; min-width: 0; border-width: 1px; }
+.hg-theme-default .hg-row > .hg-button { flex: 1 1 0; min-width: 0; width: 0; }
+.hg-theme-default .hg-row { justify-content: flex-start; }
+/* Equal character units within each row, with no unused strip on short rows.
+ * Bottom-row utilities use the same compact unit instead of stretching. */
+.hg-theme-default .hg-row > .hg-button.hg-standardBtn { flex: 1 1 0; width: 0; }
+.hg-theme-default .hg-row > .hg-button.hg-functionBtn { flex: 1.5 1 0; }
+.hg-theme-default .hg-button.hg-standardBtn[data-skbtn=".com"],
+.hg-theme-default .hg-button.hg-standardBtn[data-skbtn="@"] { max-width: none; }
+/* Longer utility labels may occupy more than one character unit. */
+.hg-theme-default .hg-row:last-child > .hg-button[data-skbtn=".com"] { flex: 0 1 64px; width: 64px; }
+.hg-theme-default .hg-row:last-child > .hg-button[data-skbtn="@"],
+.hg-theme-default .hg-row:last-child > .hg-button[data-skbtn="、"],
+.hg-theme-default .hg-row:last-child > .hg-button[data-skbtn="。"],
+.hg-theme-default .hg-row:last-child > .hg-button[data-skbtn="ー"],
+.hg-theme-default .hg-row:last-child > .hg-button[data-skbtn="「"],
+.hg-theme-default .hg-row:last-child > .hg-button[data-skbtn="」"],
+.hg-theme-default .hg-row:last-child > .hg-button[data-skbtn="・"] { flex: 0 1 44px; width: 44px; }
+.hg-theme-default .hg-row > .hg-button[data-skbtn="{space}"] { flex: 5 1 0; min-width: 28%; }
+.hg-theme-default .hg-button span { max-width: 100%; overflow: hidden; }
+/* Give blank function keys a real flex basis. Intrinsic-content sizing otherwise
+ * lets text-labelled neighbors consume almost the entire bottom row. */
+.hg-theme-default .hg-button[data-skbtn="{space}"] {
+  flex: 5 1 45%;
+  min-width: 28%;
+}
+.hg-theme-default .hg-button span { display: inline-flex; align-items: center; justify-content: center; }
+.hg-theme-default .hg-button span svg { width: 22px; height: 22px; flex-shrink: 0; pointer-events: none; }
+/* Text-label mode needs intrinsic room rather than icon-sized modifiers. */
+.hg-theme-default.hg-labels-text .hg-row > .hg-button.hg-functionBtn {
+  flex-basis: auto;
+  flex-grow: 0;
+  flex-shrink: 0;
+  width: auto;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+.hg-theme-default.hg-labels-text .hg-button.hg-functionBtn span {
+  overflow: visible;
+  white-space: nowrap;
+  font-size: inherit;
+}
+.hg-theme-default.hg-labels-text .hg-row > .hg-button[data-skbtn="{space}"] {
+  flex: 5 1 0;
+  min-width: 28%;
+}
+.hg-theme-default .hg-button.hg-functionBtn { background: #e8e8e8; }
+.hg-theme-default .hg-button:hover { background: #f0f0f0; }
+.hg-theme-default .hg-button.hg-activeButton,
+.hg-theme-default .hg-button:active { background: #e2e2e2; }
+.hg-theme-default .hg-button:focus { outline: 2px solid #737373; outline-offset: 2px; }
+/* Keep focus visible for keyboard users, without a persistent ring after taps.
+ * Browsers lacking :focus-visible retain the accessible :focus fallback. */
+@supports selector(:focus-visible) {
+  .hg-theme-default .hg-button:focus:not(:focus-visible) { outline: none; }
+}
+.hg-theme-default .hg-candidate-box {
+  background: #fff;
+  border: 1px solid #d8d8d8;
+  box-shadow: none;
+  border-radius: 12px;
+  max-width: 100%;
+  z-index: 5;
+}
+.hg-theme-default .hg-candidate-box-list { overflow-x: auto; }
+.hg-theme-default .hg-candidate-box-list-item {
+  width: auto;
+  min-width: 48px;
+  height: 48px;
+  padding: 0 14px;
+  white-space: nowrap;
+  font-size: 19px;
+  color: #242424;
+  border-radius: 8px;
+}
+.hg-theme-default .hg-candidate-box-list-item:hover { background: #f0f0f0; }
+.hg-theme-default .hg-candidate-box-list-item:active { background: #e5e5e5; }
+.hg-theme-default .hg-candidate-box-next,
+.hg-theme-default .hg-candidate-box-prev { min-width: 40px; justify-content: center; }
+.hg-theme-v4-light { background: #f5f5f5; border-color: #e5e5e5; }
+.hg-theme-v4-light .hg-button { background: #fff; color: #303030; border-color: #e0e0e0; box-shadow: none; }
+.hg-theme-v4-light .hg-button.hg-functionBtn { background: #e8e8e8; border-color: #d9d9d9; }
+.hg-theme-v4-light .hg-button:hover { background: #f0f0f0; }
+.hg-theme-v4-light .hg-candidate-box { background: #fff; border-color: #d8d8d8; box-shadow: none; }
+.hg-theme-v4-dark { background: #202a3b; color: #f1f5ff; border-color: #354156; }
+.hg-theme-v4-dark .hg-button { background: #344156; color: #f1f5ff; border-color: #4c5a70; box-shadow: none; }
+.hg-theme-v4-dark .hg-button.hg-functionBtn { background: #29364a; }
+.hg-theme-v4-dark .hg-button:hover { background: #445572; }
+.hg-theme-v4-dark .hg-button.hg-activeButton,
+.hg-theme-v4-dark .hg-button:active { background: #46546b; }
+.hg-theme-v4-dark .hg-button:focus { outline-color: #b7c1d0; }
+.hg-theme-v4-dark .hg-candidate-box { background: #29364a; border-color: #60718b; }
+.hg-theme-v4-dark .hg-candidate-box-list-item { color: #f1f5ff; }
+.hg-theme-v4-dark .hg-candidate-box-list-item:hover { background: #445572; }
+.hg-theme-v4-dark .hg-candidate-box-btn-active { color: #dce6ff; }
+.hg-theme-v4-sakura { background: #f4e7ee; }
+.hg-theme-v4-sakura .hg-button { background: #fffafb; border-color: #e3cbd6; border-bottom-color: #d2afbf; }
+.hg-theme-v4-sakura .hg-button.hg-functionBtn { background: #ebd5e0; }
+.hg-theme-v4-sakura .hg-button:hover { background: #fae4ed; }
+.hg-theme-v4-sakura .hg-button.hg-activeButton,
+.hg-theme-v4-sakura .hg-button:active { background: #eddae3; }
+.hg-theme-v4-sakura .hg-button:focus { outline-color: #98667d; }
+.hg-theme-v4-sakura .hg-candidate-box-list-item:hover { background: #fae4ed; }
+.hg-theme-v4-cloud { background: #e8f0fe; border-color: #c5d8f7; }
+.hg-theme-v4-cloud .hg-button { background: #fff; color: #1a3a5c; border-color: #c5d8f7; box-shadow: none; }
+.hg-theme-v4-cloud .hg-button.hg-functionBtn { background: #d4e4fc; border-color: #b8d1f5; }
+.hg-theme-v4-cloud .hg-button:hover { background: #f0f6ff; }
+.hg-theme-v4-cloud .hg-button.hg-activeButton,
+.hg-theme-v4-cloud .hg-button:active { background: #e1edfc; }
+.hg-theme-v4-cloud .hg-button:focus { outline-color: #4a7ab5; }
+.hg-theme-v4-cloud .hg-candidate-box { background: #fff; border-color: #c5d8f7; }
+.hg-theme-v4-cloud .hg-candidate-box-list-item { color: #1a3a5c; }
+.hg-theme-v4-cloud .hg-candidate-box-list-item:hover { background: #f0f6ff; }
+.hg-theme-v4-contrast { background: #fff; border: 2px solid #000; }
+.hg-theme-v4-contrast .hg-button { background: #fff; color: #000; border: 2px solid #000; box-shadow: none; }
+.hg-theme-v4-contrast button.hg-button { border-width: 2px; }
+.hg-theme-v4-contrast .hg-button.hg-functionBtn { background: #e2e2e2; }
+.hg-theme-v4-contrast .hg-button:focus { outline: 3px solid #000; }
+.hg-theme-v4-contrast .hg-candidate-box { border: 2px solid #000; box-shadow: none; }
+.hg-theme-v4-contrast .hg-candidate-box-list-item { color: #000; }
+@media (max-width: 600px) {
+  .hg-theme-default { padding: 7px; border-radius: 12px; }
+  .hg-theme-default button.hg-button { font-size: 14px; padding: 4px; height: 44px; }
+}
+@media (forced-colors: active) {
+  .hg-theme-default .hg-button, .hg-theme-default .hg-candidate-box { border: 1px solid ButtonText; }
+  .hg-theme-default .hg-button:focus { outline-color: Highlight; }
+}
+
+/* Opt-in physical-slot geometry. Rich legends are annotations inside a full
+ * width wrapper; only the primary kana contributes to measured track width. */
+.hg-layout-geometry .hg-button > span { white-space: nowrap; }
+.hg-layout-geometry .hg-button span svg {
+  width: calc(var(--hg-geometry-font, 17px) + 2px);
+  height: calc(var(--hg-geometry-font, 17px) + 2px);
+}
+.hg-layout-geometry .hg-button.hg-jis-key > span {
+  display: block; width: 100%; min-width: 0; overflow: visible;
+}
+.hg-layout-geometry .hg-button span.hg-jis-legend {
+  position: relative; display: block; width: 100%; min-width: 0;
+  height: 28px; overflow: visible;
+}
+.hg-layout-geometry .hg-button.hg-jis-key .hg-jis-latin,
+.hg-layout-geometry .hg-button.hg-jis-key .hg-jis-kana,
+.hg-layout-geometry .hg-button.hg-jis-key .hg-jis-shift-hint {
+  position: absolute; display: block; width: auto; max-width: none;
+  overflow: visible; line-height: 1.1;
+}
+.hg-layout-geometry .hg-button .hg-jis-latin {
+  top: 0; left: 0; font-size: calc(var(--hg-geometry-font, 17px) * .65); opacity: .7;
+}
+.hg-layout-geometry .hg-button .hg-jis-kana {
+  bottom: 0; right: 0; font-size: var(--hg-geometry-font, 17px);
+}
+.hg-layout-geometry .hg-button .hg-jis-shift-hint {
+  top: 0; right: 0; font-size: calc(var(--hg-geometry-font, 17px) * .55); opacity: .7;
+}
+.hg-layout-geometry .hg-button.hg-unassigned-key,
+.hg-layout-geometry .hg-button.hg-unassigned-key:hover {
+  background: transparent; border-style: dashed; cursor: default; opacity: .6;
+}
+
+/* Suggestion bar theme overrides */
+.hg-theme-default .hg-suggestion-bar {
+  --sbg-bg: transparent;
+  --sbg-text: #242424;
+  --sbg-preedit-color: #242424;
+  --sbg-preedit-border: #007aff;
+  --sbg-item-hover: rgba(0,0,0,0.06);
+  --sbg-chevron: #999;
+}
+.hg-theme-v4-light .hg-suggestion-bar {
+  --sbg-bg: transparent;
+  --sbg-text: #303030;
+  --sbg-preedit-color: #303030;
+  --sbg-preedit-border: #007aff;
+  --sbg-item-hover: rgba(0,0,0,0.06);
+  --sbg-chevron: #999;
+}
+.hg-theme-v4-dark .hg-suggestion-bar {
+  --sbg-bg: transparent;
+  --sbg-text: #f1f5ff;
+  --sbg-preedit-color: #f1f5ff;
+  --sbg-preedit-border: #6b9fff;
+  --sbg-item-hover: rgba(255,255,255,0.1);
+  --sbg-chevron: #8899bb;
+}
+.hg-theme-v4-sakura .hg-suggestion-bar {
+  --sbg-bg: transparent;
+  --sbg-text: #5a3040;
+  --sbg-preedit-color: #5a3040;
+  --sbg-preedit-border: #c06080;
+  --sbg-item-hover: rgba(192,96,128,0.12);
+  --sbg-chevron: #c0a0a8;
+}
+.hg-theme-v4-cloud .hg-suggestion-bar {
+  --sbg-bg: transparent;
+  --sbg-text: #1a3a5c;
+  --sbg-preedit-color: #1a3a5c;
+  --sbg-preedit-border: #4a7ab5;
+  --sbg-item-hover: rgba(74,122,181,0.1);
+  --sbg-chevron: #8ba8cc;
+}
+.hg-theme-v4-contrast .hg-suggestion-bar {
+  --sbg-bg: transparent;
+  --sbg-text: #000;
+  --sbg-preedit-color: #000;
+  --sbg-preedit-border: #000;
+  --sbg-item-hover: rgba(0,0,0,0.12);
+  --sbg-chevron: #666;
+}
