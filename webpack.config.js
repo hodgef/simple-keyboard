@@ -5,6 +5,7 @@ const TerserPlugin = require('terser-webpack-plugin');
 const getPackageJson = require('./scripts/getPackageJson');
 const MiniCssExtractPlugin = require("mini-css-extract-plugin");
 const CssMinimizerPlugin = require("css-minimizer-webpack-plugin");
+const CopyWebpackPlugin = require("copy-webpack-plugin");
 
 const {
   version,
@@ -26,14 +27,20 @@ const banner = `
 
 module.exports = {
   mode: "production",
-  entry: [
-    './src/lib/components/css/Keyboard.css',
-    './src/lib/components/css/CandidateBox.css',
-    './src/lib/index.ts'
-  ],
+  entry: {
+    index: [
+      './src/lib/components/css/Keyboard.css',
+      './src/lib/components/css/CandidateBox.css',
+      './src/lib/components/css/SuggestionBar.css',
+      './src/lib/components/css/Themes.css',
+      './src/lib/index.ts'
+    ],
+    dictionary: './src/lib/data/kanji-dictionary-hiragana.json'
+  },
   target: 'es5',
   output: {
-    filename: 'index.js',
+    filename: '[name].js',
+    chunkFilename: '[name].[contenthash:8].js',
     path: path.resolve(__dirname, 'build'),
     library: "SimpleKeyboard",
     libraryTarget: 'umd',
@@ -97,7 +104,12 @@ module.exports = {
     new MiniCssExtractPlugin({
         filename: 'css/index.css'
     }),
-    new webpack.BannerPlugin(banner)
+    new webpack.BannerPlugin(banner),
+    new CopyWebpackPlugin({
+      patterns: [
+        { from: 'src/lib/data/kanji-dictionary-hiragana.json', to: 'data/kanji-dictionary-hiragana.json' }
+      ]
+    })
   ],
   resolve: {
     extensions: ['.ts', '.js', '.json']

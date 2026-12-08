@@ -32,6 +32,7 @@ class Demo {
       onKeyPress: button => this.onKeyPress(button),
       theme: "simple-keyboard hg-theme-default hg-layout-default",
       physicalKeyboardHighlight: true,
+      physicalKeyboardHighlightPress: true,
       syncInstanceInputs: true,
       mergeDisplay: true,
       debug: true
