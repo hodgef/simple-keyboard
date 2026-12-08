@@ -1,0 +1,159 @@
+/* Unified IME suggestion bar — the default composition UI for simple-keyboard.
+ * Compact single-line strip, candidates-focused, theme-agnostic via custom properties.
+ * Always present (fixed height) — no vertical keyboard movement.
+ */
+
+.hg-suggestion-bar {
+  --sbg-bg: transparent;
+  --sbg-text: #333;
+  --sbg-preedit-color: #333;
+  --sbg-preedit-border: #007aff;
+  --sbg-item-hover: rgba(0,0,0,0.06);
+  --sbg-chevron: #999;
+
+  display: flex;
+  align-items: center;
+  height: 30px;
+  min-height: 30px;
+  background: var(--sbg-bg);
+  overflow: hidden;
+  user-select: none;
+  flex-shrink: 0;
+  position: relative;
+  margin-bottom: 4px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic", "Yu Gothic UI", "Meiryo", "MS Gothic", "Noto Sans CJK JP", sans-serif;
+}
+
+/* Preedit — styled like a regular candidate, no special underline */
+.hg-suggestion-preedit {
+  padding: 3px 10px;
+  font-size: 13px;
+  color: var(--sbg-text);
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 24px;
+  font-family: "Yu Gothic", "Yu Gothic UI", "Meiryo", "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.hg-suggestion-preedit:hover {
+  background: var(--sbg-item-hover);
+}
+
+/* Candidates — horizontal scrollable row with fade mask */
+.hg-suggestion-candidates {
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex: 1;
+  gap: 4px;
+  padding: 0 2px;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, transparent 0, black 6px, black calc(100% - 6px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, black 6px, black calc(100% - 6px), transparent 100%);
+}
+
+.hg-suggestion-candidates::-webkit-scrollbar {
+  display: none;
+}
+
+/* Individual suggestion item — minimal, iOS-style */
+.hg-suggestion-item {
+  padding: 3px 10px;
+  font-size: 13px;
+  color: var(--sbg-text);
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.1s;
+  line-height: 24px;
+  font-family: "Yu Gothic", "Yu Gothic UI", "Meiryo", "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+  font-weight: 500;
+}
+
+.hg-suggestion-item:hover {
+  background: var(--sbg-item-hover);
+}
+
+.hg-suggestion-item:active {
+  background: var(--sbg-item-hover);
+  opacity: 0.7;
+}
+
+/* Active candidate — subtle highlight, not a bold box */
+.hg-suggestion-item-active {
+  background: var(--sbg-item-hover);
+  font-weight: 500;
+}
+
+.hg-suggestion-item-active:hover {
+  background: var(--sbg-item-hover);
+  opacity: 0.8;
+}
+
+/* Chevron indicator — pinned right, signals scrollable/expandable */
+.hg-suggestion-chevron {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sbg-chevron);
+  font-size: 10px;
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+/* Navigation arrows — subtle, no circle, don't overlap candidates */
+.hg-suggestion-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: var(--sbg-chevron);
+  font-size: 18px;
+  font-weight: 400;
+  cursor: pointer;
+  z-index: 10;
+  transition: color 0.15s, opacity 0.15s;
+  opacity: 0.5;
+  padding: 0;
+  line-height: 1;
+}
+
+.hg-suggestion-arrow:hover {
+  color: var(--sbg-text);
+  opacity: 1;
+}
+
+.hg-suggestion-arrow:active {
+  opacity: 0.4;
+}
+
+.hg-suggestion-arrow-left {
+  left: 4px;
+}
+
+.hg-suggestion-arrow-right {
+  right: 4px;
+}

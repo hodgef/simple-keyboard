@@ -18,6 +18,9 @@ class Demo {
     this.keyboard = new Keyboard({
       onChange: this.onChange,
       onKeyPress: this.onKeyPress,
+      physicalKeyboardHighlight: true,
+      physicalKeyboardHighlightPress: true,
+      physicalKeyboardHighlightPressUsePointerEvents: true,
       useMouseEvents: true
     });
 

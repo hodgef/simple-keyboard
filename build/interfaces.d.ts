@@ -6,6 +6,109 @@ export interface SKWindow extends Window {
 export interface KeyboardLayoutObject {
     [key: string]: string[];
 }
+export interface LayoutGeometryOptions {
+    mode: "responsive" | "desktop" | "equal";
+    gap?: number;
+    minFontSize?: number;
+    maxFontSize?: number;
+    unassignedKeys?: "visible" | "hidden";
+    observeResize?: boolean;
+}
+/**
+ * Composition engine interface.
+ * Implementations are provided by language-specific packages (e.g., simple-keyboard-layouts).
+ */
+export interface CompositionEngine {
+    handleKey(button: string): {
+        handled: boolean;
+        action?: string;
+        text?: string;
+        remaining?: string;
+    } | null;
+    getState(): {
+        hasInput: boolean;
+        visiblePreedit?: string;
+        choices?: {
+            text: string;
+            reading: string;
+            hint: string;
+        }[];
+        active?: number;
+        [key: string]: any;
+    };
+    getMode(): string;
+    setMode(mode: string): void;
+    commit(index?: number): boolean;
+    clear(): void;
+    destroy(): void;
+}
+/**
+ * The input mode for a Japanese composition IME.
+ */
+export type ImeInputMode = "romaji" | "hiragana" | "katakana";
+/**
+ * A single Japanese dictionary entry: [reading, text, rank, gloss, partOfSpeech].
+ */
+export type ImeDictionaryEntry = [string, string, number, string, string[]];
+/**
+ * Input method editor (IME) configuration.
+ *
+ * Two modes are supported:
+ * - "candidates": the legacy prefix-match candidate system (a character
+ *   suggestion shown on certain key presses).
+ * - "composition": a full Japanese IME with a preedit line, romaji→kana
+ *   conversion, candidate selection, and commit/undo.
+ *
+ * The legacy top-level options (`enableLayoutCandidates`, `layoutCandidates`,
+ * `layoutCandidatesPageSize`, `layoutCandidatesCaseSensitiveMatch`) remain as
+ * deprecated aliases that map onto `ime` in "candidates" mode.
+ */
+export interface ImeOptions {
+    /**
+     * Enables the IME (default: false). When true, the IME is active in the
+     * specified mode.
+     */
+    enabled?: boolean;
+    /**
+     * The IME mode. @default "candidates"
+     */
+    mode?: "candidates" | "composition";
+    /**
+     * The input mode for composition (default: "romaji"). "romaji" shows the
+     * raw romaji input; "hiragana" shows converted hiragana; "katakana" shows
+     * converted katakana.
+     */
+    inputMode?: ImeInputMode;
+    /**
+     * The Japanese dictionary for composition. An array of
+     * [reading, text, rank, gloss, partOfSpeech] tuples.
+     */
+    dictionary?: ImeDictionaryEntry[];
+    /**
+     * When true, the IME auto-selects a kanji candidate (live kanji).
+     * @default false
+     */
+    liveKanji?: boolean;
+    /**
+     * Character suggestions shown on certain key presses (candidates mode).
+     */
+    candidates?: {
+        [key: string]: string;
+    };
+    /**
+     * Size of the candidate list (candidates mode).
+     */
+    candidatesPageSize?: number;
+    /**
+     * Whether candidate match is case sensitive (candidates mode).
+     */
+    candidatesCaseSensitiveMatch?: boolean;
+    /**
+     * The composition engine instance (composition mode).
+     * Provided by language-specific packages (e.g., simple-keyboard-layouts).
+     */
+    engine?: CompositionEngine;
+}
 export type KeyboardButtonTheme = {
     class: string;
     buttons: string;
@@ -58,6 +161,10 @@ export interface KeyboardOptions {
      * Specifies which layout should be used.
      */
     layoutName?: string;
+    /** Opt-in, position-stable key sizing. False preserves legacy geometry.
+     * Defaults: gap 6px, font 10–17px, visible unassigned keys, resize observation.
+     */
+    layoutGeometry?: false | LayoutGeometryOptions;
     /**
      * Replaces variable buttons (such as `{bksp}`) with a human-friendly name (e.g.: `backspace`).
      */
@@ -185,11 +292,19 @@ export interface KeyboardOptions {
      */
     rtl?: boolean;
     /**
+     * Input method editor (IME) configuration. Supports two modes:
+     * "candidates" (legacy prefix-match candidate system) and "composition"
+     * (full Japanese IME with preedit, romaji→kana, and commit).
+     */
+    ime?: ImeOptions;
+    /**
      * Enable input method editor candidate list support.
+     * @deprecated Use `ime: { mode: "candidates" }` instead.
      */
     enableLayoutCandidates?: boolean;
     /**
-     * Character suggestions to be shown on certain key presses
+     * Character suggestions to be shown on certain key presses.
+     * @deprecated Use `ime.candidates` instead.
      */
     layoutCandidates?: {
         [key: string]: string;
@@ -201,11 +316,13 @@ export interface KeyboardOptions {
         [key: string]: string[];
     };
     /**
-     * Determines size of layout candidate list
+     * Determines size of layout candidate list.
+     * @deprecated Use `ime.candidatesPageSize` instead.
      */
     layoutCandidatesPageSize?: number;
     /**
      * Determines whether layout candidate match should be case sensitive.
+     * @deprecated Use `ime.candidatesCaseSensitiveMatch` instead.
      */
     layoutCandidatesCaseSensitiveMatch?: boolean;
     /**
