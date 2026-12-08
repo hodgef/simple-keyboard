@@ -1,7 +1,7 @@
 import PhysicalKeyboard from "../services/PhysicalKeyboard";
 import Utilities from "../services/Utilities";
-import { KeyboardOptions, KeyboardInput, KeyboardButtonElements, KeyboardHandlerEvent, KeyboardElement } from "../interfaces";
-import CandidateBox from "./CandidateBox";
+import { KeyboardOptions, KeyboardInput, KeyboardButtonElements, KeyboardHandlerEvent, KeyboardElement, CompositionEngine } from "../interfaces";
+import SuggestionBar from "./SuggestionBar";
 /**
  * Root class for simple-keyboard.
  * This class:
@@ -34,10 +34,13 @@ declare class SimpleKeyboard {
     holdTimeout: number;
     isMouseHold: boolean;
     initialized: boolean;
-    candidateBox: CandidateBox | null;
+    suggestionBar: SuggestionBar | null;
+    composition: CompositionEngine | null;
     keyboardRowsDOM: KeyboardElement;
     defaultName: string;
     activeInputElement: HTMLInputElement | HTMLTextAreaElement | null;
+    private candidateMatcher;
+    private layoutGeometry;
     /**
      * Creates an instance of SimpleKeyboard
      * @param {Array} selectorOrOptions If first parameter is a string, it is considered the container class. The second parameter is then considered the options object. If first parameter is an object, it is considered the options object.
@@ -77,6 +80,13 @@ declare class SimpleKeyboard {
      * @param targetElement The element next to which the candidates box will be shown
      */
     showCandidatesBox(candidateKey: string, candidateValue: string, targetElement: KeyboardElement): void;
+    /**
+     * Render the composition preedit line and candidate list.
+     * @param state The current composition state.
+     */
+    renderComposition(state: {
+        hasInput: boolean;
+    } & Record<string, any>): void;
     /**
      * Handles clicks made to keyboard buttons
      * @param  {string} button The button's layout name.

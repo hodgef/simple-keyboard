@@ -1507,3 +1507,43 @@ it('Ensure caret position is offset when rtl option is enabled', () => {
   
   expect(keyboard.getInput()).toBe('‫שלם‬');
 });
+
+describe('Composition IME', () => {
+  it('intercepts key presses and commits candidates', () => {
+    const keyboard = new Keyboard({
+      ime: { mode: "composition" },
+      useMouseEvents: true,
+    });
+
+    // Simulate typing "konnichiwa"
+    ["k", "o", "n", "n", "i", "c", "h", "i", "w", "a"].forEach((key) => {
+      keyboard.getButtonElement(key).onclick();
+    });
+
+    // Verify the preedit line is rendered
+    const preedit = document.querySelector(".hg-suggestion-preedit");
+    expect(preedit).toBeTruthy();
+    expect(preedit.textContent).toBe("こんにちわ");
+
+    // Verify the input is empty (the preedit is not committed yet)
+    expect(keyboard.getInput()).toBe("");
+
+    // Simulate pressing Enter to commit the candidate
+    keyboard.getButtonElement("{enter}").onclick();
+
+    // Verify the committed text is inserted into the input
+    // The first candidate is now the kanji (金日話) because the branah dictionary is used
+    expect(keyboard.getInput()).toBe("金日話");
+
+    // Verify the preedit line is cleared
+    const preeditAfter = document.querySelector(".hg-suggestion-preedit");
+    expect(preeditAfter.style.display).toBe("none");
+  });
+
+  it('does not intercept keys when composition is not enabled', () => {
+    const keyboard = new Keyboard({ useMouseEvents: true });
+    keyboard.getButtonElement("a").onclick();
+    expect(keyboard.getInput()).toBe("a");
+    expect(keyboard.composition).toBeNull();
+  });
+});
