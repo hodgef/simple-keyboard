@@ -1,0 +1,159 @@
+.hg-suggestion-bar {
+  --sbg-bg: transparent;
+  --sbg-text: #333;
+  --sbg-preedit-color: #333;
+  --sbg-preedit-border: #007aff;
+  --sbg-item-hover: rgba(0,0,0,0.06);
+  --sbg-chevron: #999;
+
+  display: flex;
+  align-items: center;
+  height: 28px;
+  min-height: 28px;
+  background: var(--sbg-bg);
+  overflow: hidden;
+  user-select: none;
+  flex-shrink: 0;
+  position: relative;
+  margin-bottom: 4px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic", "Yu Gothic UI", "Meiryo", "MS Gothic", "Noto Sans CJK JP", sans-serif;
+}
+
+.hg-suggestion-preedit {
+  padding: 4px 12px;
+  font-size: 13px;
+  color: var(--sbg-text);
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 24px;
+  font-family: "Yu Gothic", "Yu Gothic UI", "Meiryo", "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.1s;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-right: 8px;
+}
+
+.hg-suggestion-preedit:hover {
+  background: var(--sbg-item-hover);
+}
+
+.hg-suggestion-candidates {
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex: 1;
+  gap: 4px;
+  padding: 0 33px 0 0;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  transition: padding-left 0.15s;
+}
+
+.hg-suggestion-bar-arrow-left .hg-suggestion-candidates {
+  padding-left: 33px;
+}
+
+.hg-suggestion-candidates::-webkit-scrollbar {
+  display: none;
+}
+
+.hg-suggestion-item {
+  padding: 4px 10px;
+  font-size: 13px;
+  color: var(--sbg-text);
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.1s;
+  line-height: 24px;
+  font-family: "Yu Gothic", "Yu Gothic UI", "Meiryo", "Hiragino Sans", "Noto Sans CJK JP", sans-serif;
+  font-weight: 500;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hg-suggestion-item:hover {
+  background: var(--sbg-item-hover);
+}
+
+.hg-suggestion-item:active {
+  background: var(--sbg-item-hover);
+  opacity: 0.7;
+}
+
+.hg-suggestion-item-active {
+  background: var(--sbg-item-hover);
+  font-weight: 600;
+}
+
+.hg-suggestion-item-active:hover {
+  background: var(--sbg-item-hover);
+  opacity: 0.85;
+}
+
+.hg-suggestion-chevron {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--sbg-chevron);
+  font-size: 10px;
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.hg-suggestion-arrow {
+  position: absolute;
+  top: 0;
+  width: 33px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sbg-arrow-bg, #ffffff);
+  border: 1px solid var(--sbg-arrow-border, #d0d0d0);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+  border-radius: 4px;
+  color: var(--sbg-text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  z-index: 10;
+  transition: background 0.15s;
+  opacity: 1;
+  padding: 0;
+  line-height: 1;
+}
+
+.hg-suggestion-arrow:hover {
+  opacity: 1;
+  background: var(--sbg-arrow-bg-hover, #f0f0f0);
+}
+
+.hg-suggestion-arrow:active {
+  background: var(--sbg-arrow-bg-hover, #f0f0f0);
+}
+
+.hg-suggestion-arrow-left {
+  left: 0;
+}
+
+.hg-suggestion-arrow-right {
+  right: 0;
+}

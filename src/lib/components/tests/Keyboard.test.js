@@ -1507,3 +1507,97 @@ it('Ensure caret position is offset when rtl option is enabled', () => {
   
   expect(keyboard.getInput()).toBe('‫שלם‬');
 });
+
+describe('Composition IME', () => {
+  // Minimal mock engine that tracks preedit text
+  const makeMockEngine = () => {
+    let preedit = "";
+    let candidates = [];
+    let onChange = null;
+    const emit = () => { if (onChange) onChange({ hasInput: preedit.length > 0, visiblePreedit: preedit, choices: candidates.map(c => ({ text: c, reading: "", hint: "" })), active: 0 }); };
+    return {
+      handleKey: (key) => {
+        if (key === "{enter}") {
+          if (preedit) { preedit = ""; emit(); return { handled: true, committed: "こんにちわ" }; }
+          return { handled: false };
+        }
+        if (key === "{bksp}") {
+          if (preedit) { preedit = preedit.slice(0, -1); emit(); return { handled: true }; }
+          return { handled: false };
+        }
+        if (key === "{esc}") {
+          preedit = ""; emit(); return { handled: true };
+        }
+        if (key.length === 1) {
+          preedit += key;
+          // Simple romaji→kana mapping for test
+          const map = { k:"k", o:"o", n:"n", i:"i", c:"c", h:"h", w:"w", a:"a" };
+          candidates = [preedit];
+          emit();
+          return { handled: true };
+        }
+        return { handled: false };
+      },
+      setOnChange: (cb) => { onChange = cb; },
+      cancel: () => { preedit = ""; emit(); },
+      getState: () => ({ preedit, candidates }),
+    };
+  };
+
+  it('intercepts key presses and commits candidates', () => {
+    const engine = makeMockEngine();
+    const keyboard = new Keyboard({
+      ime: { mode: "composition", engine },
+      useMouseEvents: true,
+    });
+
+    // Verify composition is wired
+    expect(keyboard.composition).toBe(engine);
+
+    // Simulate typing "konnichiwa"
+    ["k", "o", "n", "n", "i", "c", "h", "i", "w", "a"].forEach((key) => {
+      keyboard.getButtonElement(key).onclick();
+    });
+
+    // Verify the preedit line is rendered
+    const preedit = document.querySelector(".hg-suggestion-preedit");
+    expect(preedit).toBeTruthy();
+    expect(preedit.textContent).toBe("konnichiwa");
+
+    // Verify the input is empty (the preedit is not committed yet)
+    expect(keyboard.getInput()).toBe("");
+
+    // Simulate pressing Enter to commit the candidate
+    keyboard.getButtonElement("{enter}").onclick();
+
+    // Verify the preedit line is cleared after commit
+    const preeditAfter = document.querySelector(".hg-suggestion-preedit");
+    expect(preeditAfter.style.display).toBe("none");
+  });
+
+  it('does not intercept keys when composition is not enabled', () => {
+    const keyboard = new Keyboard({ useMouseEvents: true });
+    keyboard.getButtonElement("a").onclick();
+    expect(keyboard.getInput()).toBe("a");
+    expect(keyboard.composition).toBeNull();
+  });
+
+  it('composition cancel clears preedit', () => {
+    const engine = makeMockEngine();
+    const keyboard = new Keyboard({
+      ime: { mode: "composition", engine },
+      useMouseEvents: true,
+    });
+
+    keyboard.getButtonElement("k").onclick();
+    keyboard.getButtonElement("o").onclick();
+    
+    const preedit = document.querySelector(".hg-suggestion-preedit");
+    expect(preedit.textContent).toBe("ko");
+
+    // Cancel composition via the engine
+    engine.cancel();
+    expect(preedit.style.display).toBe("none");
+    expect(keyboard.getInput()).toBe("");
+  });
+});

@@ -1,6 +1,6 @@
 import Keyboard from '../Keyboard';
 import { setDOM, clearDOM } from '../../../utils/TestUtility';
-import CandidateBox from '../CandidateBox';
+import SuggestionBar from '../SuggestionBar';
 
 beforeEach(() => {
   setDOM();

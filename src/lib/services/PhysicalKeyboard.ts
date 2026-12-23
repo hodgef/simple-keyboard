@@ -106,9 +106,9 @@ class PhysicalKeyboard {
         instance.getButtonElement(`{${buttonPressed}}`);
 
       const applyButtonStyle = (buttonElement: HTMLElement) => {
-        if(buttonElement.removeAttribute){
-          buttonElement.removeAttribute("style");
-        }
+        // Only remove the properties the highlight set, not the entire style attr
+        buttonElement.style.background = "";
+        buttonElement.style.color = "";
       };
 
       if (buttonDOM) {

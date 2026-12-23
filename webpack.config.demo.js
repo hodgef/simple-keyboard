@@ -7,6 +7,7 @@ module.exports = {
   entry: [
     './src/lib/components/css/Keyboard.css',
     './src/lib/components/css/CandidateBox.css',
+    './src/lib/components/css/Themes.css',
     './src/demo/index.js'
   ],
   output: {

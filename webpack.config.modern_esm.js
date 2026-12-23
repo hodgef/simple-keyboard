@@ -37,6 +37,7 @@ module.exports = {
   ],
   output: {
     filename: 'index.modern.esm.js',
+    chunkFilename: '[name].js',
     path: path.resolve(__dirname, 'build'),
     globalObject: 'this',
     hashFunction: 'xxhash64',
@@ -52,6 +53,8 @@ module.exports = {
   devtool: 'source-map',
   optimization: {
     minimize: true,
+    chunkIds: 'named',
+    moduleIds: 'named',
     minimizer: [
       new TerserPlugin({ extractComments: false }),
     ],

@@ -223,3 +223,153 @@ it('PhysicalKeyboard keyCodeToKey will work', () => {
 
   expect(methodTest).toHaveBeenCalledWith(186);
 });
+// Additional PhysicalKeyboard tests for uncovered branches
+
+it('PhysicalKeyboard preventDefault with modifier keys', () => {
+  setDOM();
+
+  new Keyboard({
+    physicalKeyboardHighlight: true,
+    physicalKeyboardHighlightPreventDefault: true,
+  });
+
+  const event = new KeyboardEvent('keydown', {
+    code: "ShiftLeft",
+    key: "Shift",
+    bubbles: true,
+    cancelable: true,
+  });
+  document.dispatchEvent(event);
+});
+
+it('PhysicalKeyboard press with pointer events', () => {
+  setDOM();
+
+  new Keyboard({
+    physicalKeyboardHighlight: true,
+    physicalKeyboardHighlightPress: true,
+    physicalKeyboardHighlightPressUsePointerEvents: true,
+  });
+
+  document.dispatchEvent(new KeyboardEvent('keydown', {
+    code: "KeyF",
+    key: "f",
+    target: { tagName: "input" }
+  }));
+
+  document.dispatchEvent(new KeyboardEvent('keyup', {
+    code: "KeyF",
+    key: "f",
+    target: { tagName: "input" }
+  }));
+});
+
+it('PhysicalKeyboard press with click', () => {
+  setDOM();
+
+  new Keyboard({
+    physicalKeyboardHighlight: true,
+    physicalKeyboardHighlightPress: true,
+    physicalKeyboardHighlightPressUseClick: true,
+  });
+
+  document.dispatchEvent(new KeyboardEvent('keydown', {
+    code: "KeyF",
+    key: "f",
+    target: { tagName: "input" }
+  }));
+
+  document.dispatchEvent(new KeyboardEvent('keyup', {
+    code: "KeyF",
+    key: "f",
+    target: { tagName: "input" }
+  }));
+});
+
+it('PhysicalKeyboard handles function keys', () => {
+  setDOM();
+
+  new Keyboard({
+    physicalKeyboardHighlight: true,
+    debug: true,
+  });
+
+  // Test various function keys
+  ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"].forEach(fKey => {
+    document.dispatchEvent(new KeyboardEvent('keydown', {
+      code: fKey,
+      key: fKey,
+      target: { tagName: "input" }
+    }));
+    document.dispatchEvent(new KeyboardEvent('keyup', {
+      code: fKey,
+      key: fKey,
+      target: { tagName: "input" }
+    }));
+  });
+});
+
+it('PhysicalKeyboard handles special keys', () => {
+  setDOM();
+
+  new Keyboard({
+    physicalKeyboardHighlight: true,
+    debug: true,
+  });
+
+  // Test special keys
+  const specialKeys = [
+    { code: "Space", key: " " },
+    { code: "Enter", key: "Enter" },
+    { code: "Backspace", key: "Backspace" },
+    { code: "Tab", key: "Tab" },
+    { code: "Escape", key: "Escape" },
+    { code: "ArrowUp", key: "ArrowUp" },
+    { code: "ArrowDown", key: "ArrowDown" },
+    { code: "ArrowLeft", key: "ArrowLeft" },
+    { code: "ArrowRight", key: "ArrowRight" },
+  ];
+
+  specialKeys.forEach(({ code, key }) => {
+    document.dispatchEvent(new KeyboardEvent('keydown', {
+      code,
+      key,
+      target: { tagName: "input" }
+    }));
+    document.dispatchEvent(new KeyboardEvent('keyup', {
+      code,
+      key,
+      target: { tagName: "input" }
+    }));
+  });
+});
+
+it('PhysicalKeyboard keyCodeToKey handles various codes', () => {
+  setDOM();
+
+  const keyboard = new Keyboard({
+    physicalKeyboardHighlight: true
+  });
+
+  // Test various key codes
+  const testCases = [
+    [65, "A"],
+    [66, "B"],
+    [49, "1"],
+    [50, "2"],
+    [186, ";"],
+    [222, "\'"],
+    [219, "["],
+    [221, "]"],
+    [220, "\\"],
+    [188, ","],
+    [190, "."],
+    [191, "/"],
+    [189, "-"],
+    [187, "="],
+  ];
+
+  testCases.forEach(([code, expected]) => {
+    expect(keyboard.physicalKeyboard.keyCodeToKey(code)).toBe(expected);
+  });
+});

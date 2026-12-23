@@ -1,6 +1,7 @@
 import { getDefaultLayout } from "../services/KeyboardLayout";
 import PhysicalKeyboard from "../services/PhysicalKeyboard";
 import Utilities from "../services/Utilities";
+import { loadModule } from "../modules/loadModule";
 import {
   KeyboardOptions,
   KeyboardInput,
@@ -8,8 +9,11 @@ import {
   KeyboardHandlerEvent,
   KeyboardElement,
   SKWindow,
+  CompositionEngine,
 } from "../interfaces";
-import CandidateBox from "./CandidateBox";
+import SuggestionBar from "./SuggestionBar";
+import CandidateMatcher from "../services/CandidateMatcher";
+import LayoutGeometry, { isUnassignedKey } from "../services/LayoutGeometry";
 
 /**
  * Root class for simple-keyboard.
@@ -39,10 +43,13 @@ class SimpleKeyboard {
   holdTimeout!: number;
   isMouseHold!: boolean;
   initialized!: boolean;
-  candidateBox!: CandidateBox | null;
+  suggestionBar!: SuggestionBar | null;
+  composition: CompositionEngine | null = null;
   keyboardRowsDOM!: KeyboardElement;
   defaultName = "default";
   activeInputElement: HTMLInputElement | HTMLTextAreaElement | null = null;
+  private candidateMatcher = new CandidateMatcher();
+  private layoutGeometry = new LayoutGeometry(this);
 
   /**
    * Creates an instance of SimpleKeyboard
@@ -145,6 +152,7 @@ class SimpleKeyboard {
       preventMouseDownDefault: false,
       enableLayoutCandidates: true,
       excludeFromLayout: {},
+      layoutGeometry: false,
       ...options,
     };
 
@@ -213,14 +221,54 @@ class SimpleKeyboard {
     });
 
     /**
-     * Initializing CandidateBox
+     * Initializing SuggestionBar (unified candidate + composition UI)
      */
-    this.candidateBox = this.options.enableLayoutCandidates
-      ? new CandidateBox({
-          utilities: this.utilities,
-          options: this.options,
-        })
-      : null;
+    this.suggestionBar = new SuggestionBar({
+      utilities: this.utilities,
+      options: this.options,
+      composition: null, // will be set after composition is initialized
+    });
+
+    /**
+     * Initializing the composition IME (if enabled)
+     */
+    const ime = this.options.ime;
+    if (ime && ime.mode === "composition" && ime.engine) {
+      this.composition = ime.engine as CompositionEngine;
+      // Link the composition to the suggestion bar
+      this.suggestionBar.composition = this.composition;
+      // Create a CompositionTarget and set it on the engine
+      const inputName = this.options.inputName || this.defaultName;
+      const target = {
+        getText: () => this.input[inputName] || "",
+        getSelection: () => ({ start: null, end: null }),
+        insert: (text: string) => {
+          const current = this.input[inputName] || "";
+          const newValue = current + text;
+          if (typeof this.options.onChange === "function") {
+            this.options.onChange(newValue);
+          }
+        },
+        setInput: (text: string) => {
+          if (typeof this.options.onChange === "function") {
+            this.options.onChange(text);
+          }
+        },
+        setSelection: () => {},
+        getInputName: () => inputName,
+      };
+      if ((this.composition as any).setTarget) {
+        (this.composition as any).setTarget(target);
+      } else {
+        (this.composition as any).target = target;
+      }
+      // Wire up state changes to update the suggestion bar (lightweight path)
+      if (this.composition.setOnChange) {
+        this.composition.setOnChange((state) => {
+          this.renderComposition(state);
+        });
+      }
+    }
 
     /**
      * Rendering keyboard
@@ -332,36 +380,14 @@ class SimpleKeyboard {
       return {};
     }
 
-    const layoutCandidates = Object.keys(layoutCandidatesObj).filter(
-      (layoutCandidate: string) => {
-        const inputSubstr =
-          input.substring(0, this.getCaretPositionEnd() || 0) || input;
-        const regexp = new RegExp(
-          `${this.utilities.escapeRegex(layoutCandidate)}$`,
-          layoutCandidatesCaseSensitiveMatch ? "g" : "gi"
-        );
-        const matches = [...inputSubstr.matchAll(regexp)];
-        return !!matches.length;
-      }
+    // Preserve the existing caret-zero/null fallback, but compute it only once.
+    const inputSubstr =
+      input.substring(0, this.getCaretPositionEnd() || 0) || input;
+    return this.candidateMatcher.match(
+      inputSubstr,
+      layoutCandidatesObj,
+      !!layoutCandidatesCaseSensitiveMatch
     );
-
-    if (layoutCandidates.length > 1) {
-      const candidateKey = layoutCandidates.sort(
-        (a, b) => b.length - a.length
-      )[0];
-      return {
-        candidateKey,
-        candidateValue: layoutCandidatesObj[candidateKey],
-      };
-    } else if (layoutCandidates.length) {
-      const candidateKey = layoutCandidates[0];
-      return {
-        candidateKey,
-        candidateValue: layoutCandidatesObj[candidateKey],
-      };
-    } else {
-      return {};
-    }
   }
 
   /**
@@ -374,11 +400,12 @@ class SimpleKeyboard {
     candidateValue: string,
     targetElement: KeyboardElement
   ): void {
-    if (this.candidateBox) {
-      this.candidateBox.show({
-        candidateValue,
+    if (this.suggestionBar) {
+      const candidates = candidateValue ? candidateValue.split(" ") : [];
+      this.suggestionBar.show({
+        candidates,
         targetElement,
-        onSelect: (selectedCandidate: string, e: MouseEvent) => {
+        onSelect: (selectedCandidate: string, _index: number, e: MouseEvent) => {
           const {
             layoutCandidatesCaseSensitiveMatch,
             disableCandidateNormalization,
@@ -451,10 +478,20 @@ class SimpleKeyboard {
   }
 
   /**
+   * Render the composition preedit line and candidate list.
+   * @param state The current composition state.
+   */
+  renderComposition(state: { hasInput: boolean } & Record<string, any>): void {
+    if (!this.suggestionBar || !this.keyboardDOM) return;
+    this.suggestionBar.renderComposition(state as import("../services/Composition").CompositionState, this.keyboardDOM);
+  }
+
+  /**
    * Handles clicks made to keyboard buttons
    * @param  {string} button The button's layout name.
    */
   handleButtonClicked(button: string, e?: KeyboardHandlerEvent): void {
+    if (this.options.layoutGeometry && isUnassignedKey(button)) return;
     const { inputName = this.defaultName, debug } = this.options;
     /**
      * Ignoring placeholder buttons
@@ -465,6 +502,25 @@ class SimpleKeyboard {
      * Creating inputName if it doesn't exist
      */
     if (!this.input[inputName]) this.input[inputName] = "";
+
+    /**
+     * Composition IME: intercept key presses and route them through the
+     * composition engine. If the engine handles the key (returns anything
+     * other than "noop"), skip the normal insertion path.
+     */
+    if (this.composition) {
+      const result = this.composition.handleKey(button);
+      if (result && result.handled) {
+        // The engine has already updated the input (via commit) or the preedit.
+        // The setOnChange callback (wired above) handles suggestion bar rendering.
+        // Trigger onChange so external listeners stay in sync.
+        if (typeof this.options.onChange === "function")
+          this.options.onChange(this.getInput(inputName, true), e);
+        if (typeof this.options.onChangeAll === "function")
+          this.options.onChangeAll(this.getAllInputs(), e);
+        return;
+      }
+    }
 
     /**
      * Perform an action before any input change
@@ -584,7 +640,7 @@ class SimpleKeyboard {
             this.keyboardDOM
           );
         } else {
-          this.candidateBox?.destroy();
+          this.suggestionBar?.clear();
         }
       }
     }
@@ -635,6 +691,7 @@ class SimpleKeyboard {
    */
   /* istanbul ignore next */
   handleButtonMouseDown(button: string, e: KeyboardHandlerEvent): void {
+    if (this.options.layoutGeometry && isUnassignedKey(button)) return;
     if (e) {
       /**
        * Handle event options
@@ -688,6 +745,7 @@ class SimpleKeyboard {
    * Handles button mouseup
    */
   handleButtonMouseUp(button?: string, e?: KeyboardHandlerEvent): void {
+    if (button && this.options.layoutGeometry && isUnassignedKey(button)) return;
     if (e) {
       /**
        * Handle event options
@@ -700,19 +758,12 @@ class SimpleKeyboard {
       /* istanbul ignore next */
       const isKeyboard =
         e.target === this.keyboardDOM ||
-        (e.target && this.keyboardDOM.contains(e.target)) ||
-        (this.candidateBox &&
-          this.candidateBox.candidateBoxElement &&
-          (e.target === this.candidateBox.candidateBoxElement ||
-            (e.target &&
-              this.candidateBox.candidateBoxElement.contains(e.target))));
+        (e.target && this.keyboardDOM.contains(e.target));
 
       /**
-       * On click outside, remove candidateBox
+       * On click outside, keep the suggestion bar visible if there's an active composition.
+       * The bar only clears when the composition is committed or cancelled.
        */
-      if (!isKeyboard && this.candidateBox) {
-        this.candidateBox.destroy();
-      }
     }
 
     /**
@@ -901,13 +952,18 @@ class SimpleKeyboard {
   onSetOptions(changedOptions: string[] = []): void {
     /**
      * Changed: layoutName
+     * Note: We do NOT clear the suggestion bar here because layout changes
+     * (e.g., shift) should preserve the composition state.
      */
-    if (changedOptions.includes("layoutName")) {
-      /**
-       * Reset candidateBox
-       */
-      if (this.candidateBox) {
-        this.candidateBox.destroy();
+
+    /**
+     * Changed: ime.inputMode
+     * Update the composition mode when the IME input mode changes.
+     */
+    if (changedOptions.includes("ime") && this.composition) {
+      const newInputMode = this.options.ime?.inputMode;
+      if (newInputMode && newInputMode !== this.composition.getMode()) {
+        this.composition.setMode(newInputMode);
       }
     }
 
@@ -919,14 +975,10 @@ class SimpleKeyboard {
       changedOptions.includes("layoutCandidates")
     ) {
       /**
-       * Reset and recreate candidateBox
+       * Clear the suggestion bar (it will be re-populated on next key press)
        */
-      if (this.candidateBox) {
-        this.candidateBox.destroy();
-        this.candidateBox = new CandidateBox({
-          utilities: this.utilities,
-          options: this.options,
-        });
+      if (this.suggestionBar) {
+        this.suggestionBar.clear();
       }
     }
   }
@@ -942,6 +994,9 @@ class SimpleKeyboard {
 
     this.keyboardDOM.className = this.keyboardDOMClass;
     this.keyboardDOM.setAttribute("data-skInstance", this.currentInstanceName);
+    // Accessibility: ARIA attributes on the keyboard container
+    this.keyboardDOM.setAttribute("role", "application");
+    this.keyboardDOM.setAttribute("aria-label", "Virtual keyboard");
     this.buttonElements = {};
   }
 
@@ -1147,6 +1202,7 @@ class SimpleKeyboard {
       document.addEventListener("keyup", this.handleKeyUp, physicalKeyboardHighlightPreventDefault);
       document.addEventListener("keydown", this.handleKeyDown, physicalKeyboardHighlightPreventDefault);
       document.addEventListener("mouseup", this.handleMouseUp);
+      document.addEventListener("pointerup", this.handleMouseUp);
       document.addEventListener("touchend", this.handleTouchEnd);
 
       if (this.options.updateCaretOnSelectionChange) {
@@ -1182,6 +1238,18 @@ class SimpleKeyboard {
    */
   handleMouseUp(event: KeyboardHandlerEvent): void {
     this.caretEventHandler(event);
+    // If a mouse hold is active (key repeat in progress) and the mouseup
+    // did NOT land on a key button, stop the repeat here. The per-button
+    // mouseup handler only fires when the release happens over a button.
+    // This covers releases over the suggestion bar, gaps between keys, or
+    // entirely outside the keyboard.
+    if (this.isMouseHold) {
+      const target = event.target as Element | null;
+      const isOnKey = target instanceof Element && target.closest("[data-skbtn]") !== null;
+      if (!isOnKey) {
+        this.handleButtonMouseUp(undefined, event);
+      }
+    }
   }
 
   /**
@@ -1190,6 +1258,13 @@ class SimpleKeyboard {
   /* istanbul ignore next */
   handleTouchEnd(event: KeyboardHandlerEvent): void {
     this.caretEventHandler(event);
+    if (this.isMouseHold) {
+      const target = event.target as Element | null;
+      const isOnKey = target instanceof Element && target.closest("[data-skbtn]") !== null;
+      if (!isOnKey) {
+        this.handleButtonMouseUp(undefined, event);
+      }
+    }
   }
 
   /**
@@ -1325,6 +1400,7 @@ class SimpleKeyboard {
    * Destroy keyboard listeners and DOM elements
    */
   destroy(): void {
+    this.layoutGeometry.destroy();
     if (this.options.debug)
       console.log(
         `Destroying simple-keyboard instance: ${this.currentInstanceName}`
@@ -1338,6 +1414,7 @@ class SimpleKeyboard {
     document.removeEventListener("keyup", this.handleKeyUp, physicalKeyboardHighlightPreventDefault);
     document.removeEventListener("keydown", this.handleKeyDown, physicalKeyboardHighlightPreventDefault);
     document.removeEventListener("mouseup", this.handleMouseUp);
+    document.removeEventListener("pointerup", this.handleMouseUp);
     document.removeEventListener("touchend", this.handleTouchEnd);
     document.removeEventListener("select", this.handleSelect);
 
@@ -1387,17 +1464,19 @@ class SimpleKeyboard {
     this.resetRows();
 
     /**
-     * Candidate box
+     * Suggestion bar
      */
-    if (this.candidateBox) {
-      this.candidateBox.destroy();
-      this.candidateBox = null;
+    if (this.suggestionBar) {
+      this.suggestionBar.destroy();
+      this.suggestionBar = null;
     }
 
     /**
      * Clearing activeInputElement
      */
     this.activeInputElement = null;
+
+    this.candidateMatcher.clear();
 
     /**
      * Removing instance attribute
@@ -1621,20 +1700,50 @@ class SimpleKeyboard {
 
   /**
    * Load modules
+   * 
+   * Supports two formats:
+   * 1. Module classes/functions (synchronous, existing behavior)
+   * 2. Module name strings (asynchronous, lazy-loaded via loadModule)
+   * 
+   * Example:
+   *   new Keyboard(el, { modules: ["swipe", "inputMask"] });
+   *   // or
+   *   new Keyboard(el, { modules: [SwipeModule, InputMaskModule] });
    */
   loadModules() {
     if (Array.isArray(this.options.modules)) {
+      const promises: Promise<void>[] = [];
+      
       this.options.modules.forEach((KeyboardModule) => {
-        const keyboardModule = this.utilities.isConstructor(KeyboardModule) ?
-          new KeyboardModule(this) : KeyboardModule(this);
+        // If it's a string, lazy-load it
+        if (typeof KeyboardModule === "string") {
+          promises.push(
+            loadModule(KeyboardModule).then((ModuleClass) => {
+              const keyboardModule = new ModuleClass(this);
+              keyboardModule.init && keyboardModule.init(this);
+            })
+          );
+        } else {
+          // Existing behavior: module class or function
+          const keyboardModule = this.utilities.isConstructor(KeyboardModule) ?
+            new KeyboardModule(this) : KeyboardModule(this);
 
-        keyboardModule.init && keyboardModule.init(this);
+          keyboardModule.init && keyboardModule.init(this);
+        }
       });
 
-      this.keyboardPluginClasses = "modules-loaded";
-
-      this.render();
-      this.onModulesLoaded();
+      // Wait for all async modules to load, then render
+      if (promises.length > 0) {
+        Promise.all(promises).then(() => {
+          this.keyboardPluginClasses = "modules-loaded";
+          this.render();
+          this.onModulesLoaded();
+        });
+      } else {
+        this.keyboardPluginClasses = "modules-loaded";
+        this.render();
+        this.onModulesLoaded();
+      }
     }
   }
 
@@ -1755,6 +1864,7 @@ class SimpleKeyboard {
    * Renders rows and buttons as per options
    */
   render() {
+    this.layoutGeometry.destroy();
     /**
      * Clear keyboard
      */
@@ -1893,6 +2003,20 @@ class SimpleKeyboard {
           const buttonType = this.options.useButtonTag ? "button" : "div";
           const buttonDOM = document.createElement(buttonType);
           buttonDOM.className += `hg-button ${fctBtnClass}`;
+
+          /**
+           * Accessibility: ARIA attributes on each key
+           */
+          buttonDOM.setAttribute("role", "button");
+          buttonDOM.setAttribute("tabindex", "0");
+          // aria-label: use display name if available, otherwise the button name
+          const ariaLabel = buttonDisplayName || button.replace(/[{}]/g, "");
+          buttonDOM.setAttribute("aria-label", ariaLabel);
+          // aria-pressed for toggle keys (shift, caps)
+          const isToggleKey = ["{shift}", "{caps}"].includes(button);
+          if (isToggleKey) {
+            buttonDOM.setAttribute("aria-pressed", "false");
+          }
 
           /**
            * Adding buttonTheme
@@ -2043,6 +2167,15 @@ class SimpleKeyboard {
      * Appending row to keyboard
      */
     this.keyboardDOM.appendChild(this.keyboardRowsDOM);
+
+    /**
+     * Mounting the suggestion bar (always present, no vertical movement)
+     */
+    if (this.suggestionBar) {
+      this.suggestionBar.mount(this.keyboardDOM);
+    }
+
+    this.layoutGeometry.apply();
 
     /**
      * Calling onRender
