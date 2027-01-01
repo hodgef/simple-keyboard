@@ -73,24 +73,24 @@ describe("candidate generation", () => {
 describe("Composition state machine", () => {
   test("handleKey inserts romaji into the preedit", () => {
     const c = new Composition();
-    expect(c.handleKey("k")).toBe("inserted");
+    expect(c.handleKey("k")).toEqual({ handled: true, action: "inserted" });
     expect(c.getPreedit()).toBe("k");
   });
 
   test("backspace with no preedit is a no-op for the host", () => {
     const c = new Composition();
-    expect(c.handleKey("{bksp}")).toBe("noop");
+    expect(c.handleKey("{bksp}")).toEqual({ handled: false });
   });
 
   test("enter with no preedit is a no-op for the host", () => {
     const c = new Composition();
-    expect(c.handleKey("{enter}")).toBe("noop");
+    expect(c.handleKey("{enter}")).toEqual({ handled: false });
   });
 
   test("space cycles candidates when the reading is kana", () => {
     const c = new Composition();
     "nihongo".split("").forEach(k => c.handleKey(k));
-    expect(c.handleKey("{space}")).toBe("inserted");
+    expect(c.handleKey("{space}")).toEqual({ handled: true, action: "inserted" });
   });
 
   test("commit inserts the active choice and clears the preedit", () => {
@@ -98,7 +98,7 @@ describe("Composition state machine", () => {
     const committed = [];
     const c = new Composition({ target, liveKanji: false, onCommit: (text) => committed.push(text) });
     "nihongo".split("").forEach(k => c.handleKey(k));
-    expect(c.handleKey("{enter}")).toBe("committed");
+    expect(c.handleKey("{enter}")).toEqual({ handled: true, action: "committed" });
     expect(target._text()).toBe("にほんご");
     expect(committed).toEqual(["にほんご"]);
     expect(c.isActive()).toBe(false);

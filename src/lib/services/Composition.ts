@@ -360,7 +360,7 @@ export class Composition {
      *  - "cancelled": the composition was cancelled.
      *  - "noop":      the host should handle the key normally (insert it).
      */
-    handleKey(key: string): "inserted" | "committed" | "cancelled" | "noop" {
+    handleKey(key: string): { handled: boolean; action?: string } | null {
         if (key === "{bksp}" || key === "{backspace}") {
             if (this.raw) {
                 // If converted to kanji, revert to reading AND delete last char
@@ -373,7 +373,7 @@ export class Composition {
                     } else {
                         this.cancel();
                     }
-                    return "inserted";
+                    return { handled: true, action: "inserted" };
                 }
                 // Delete last character from the reading
                 const remaining = Array.from(this.getPreedit()).slice(0, -1).join("");
@@ -382,40 +382,40 @@ export class Composition {
                 } else {
                     this.cancel();
                 }
-                return "inserted";
+                return { handled: true, action: "inserted" };
             }
-            return "noop";
+            return { handled: false };
         }
         if (key === "{space}") {
             if (this.raw) {
                 if (this.mode === "romaji" || (/[a-z]/i.test(this.raw) && !/[ \t\u3000]$/.test(this.raw))) this.edit(this.raw + " ");
                 else this.active = (this.active + 1) % this.choices().length;
                 this.emit();
-                return "inserted";
+                return { handled: true, action: "inserted" };
             }
-            return "noop";
+            return { handled: false };
         }
         if (key === "{enter}") {
-            if (this.raw) { this.commit(); return "committed"; }
-            return "noop";
+            if (this.raw) { this.commit(); return { handled: true, action: "committed" }; }
+            return { handled: false };
         }
         if (key === "{convert}") {
             this.readingOnly = false;
             this.active = (this.active + 1) % Math.max(1, this.choices().length);
             this.emit();
-            return "inserted";
+            return { handled: true, action: "inserted" };
         }
         if (key === "{nonconvert}") {
             this.readingOnly = true;
             this.active = 0;
             this.emit();
-            return "inserted";
+            return { handled: true, action: "inserted" };
         }
         if (key && !/[{}]/.test(key)) {
             this.edit(this.raw + key);
-            return "inserted";
+            return { handled: true, action: "inserted" };
         }
-        return "noop";
+        return { handled: false };
     }
 
     // --- Direct edits (from a preedit text field) ---

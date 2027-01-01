@@ -1,4 +1,5 @@
 import Keyboard from '../Keyboard';
+import Composition from '../../services/Composition';
 import { setDOM, clearDOM, testLayoutStdButtons, triggerDocumentPointerUp } from '../../../utils/TestUtility';
 
 beforeEach(() => {
@@ -1599,5 +1600,34 @@ describe('Composition IME', () => {
     engine.cancel();
     expect(preedit.style.display).toBe("none");
     expect(keyboard.getInput()).toBe("");
+  });
+
+  it('backspace after committing a real-engine candidate deletes one character, not the whole word', () => {
+    const dict = new Map([
+      ["にほん", [{ text: "日本", reading: "にほん", hint: "Japan", rank: 99, pos: [] }]],
+    ]);
+    const engine = new Composition({ inputMode: "hiragana", dictionary: dict, liveKanji: true });
+    const changes = [];
+    const keyboard = new Keyboard({
+      layout: { default: ["n i h o {enter} {bksp}"] },
+      ime: { mode: "composition", inputMode: "hiragana", engine },
+      onChange: (input) => changes.push(input),
+      useMouseEvents: true,
+    });
+
+    // Type "nihon" — the preedit advances, nothing is committed yet
+    ["n", "i", "h", "o", "n"].forEach((key) => keyboard.getButtonElement(key).onclick());
+    expect(engine.isActive()).toBe(true);
+    expect(keyboard.getInput()).toBe("");
+
+    // Commit the auto-selected kanji candidate (日本) with Enter
+    keyboard.getButtonElement("{enter}").onclick();
+    expect(engine.isActive()).toBe(false); // preedit must clear after commit
+    expect(keyboard.getInput()).toBe("日本"); // internal input holds the committed text
+
+    // Backspace must delete exactly one character — not the whole committed word
+    keyboard.getButtonElement("{bksp}").onclick();
+    expect(keyboard.getInput()).toBe("日");
+    expect(changes[changes.length - 1]).toBe("日"); // external listeners get the correct value
   });
 });

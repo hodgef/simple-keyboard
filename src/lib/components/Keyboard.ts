@@ -245,11 +245,16 @@ class SimpleKeyboard {
         insert: (text: string) => {
           const current = this.input[inputName] || "";
           const newValue = current + text;
+          // Keep the internal input in sync with committed text. Otherwise commit() sees no change in getText() and bails out early (preedit stays active), and later normal key presses (e.g. {bksp}) operate on a stale empty buffer instead of the committed text.
+          this.setInput(newValue, inputName, true);
+          this.setCaretPosition(newValue.length, newValue.length);
           if (typeof this.options.onChange === "function") {
             this.options.onChange(newValue);
           }
         },
         setInput: (text: string) => {
+          this.setInput(text, inputName, true);
+          this.setCaretPosition(text.length, text.length);
           if (typeof this.options.onChange === "function") {
             this.options.onChange(text);
           }
