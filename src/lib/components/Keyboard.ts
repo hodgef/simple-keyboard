@@ -693,12 +693,27 @@ class SimpleKeyboard {
     if(this.caretPositionEnd && this.caretPosition !== this.caretPositionEnd){
       this.setCaretPosition(this.caretPositionEnd, this.caretPositionEnd);
 
-      if(this.activeInputElement){
-        this.activeInputElement.setSelectionRange(this.caretPositionEnd, this.caretPositionEnd);
-      }
-      
       if(this.options.debug){
         console.log("Caret position aligned", this.caretPosition);
+      }
+    }
+
+    /**
+     * Keep the bound input's DOM caret in sync with simple-keyboard's internal
+     * caret after every key press that moved it (moveCaret=true above updates
+     * this.caretPosition via updateCaretPos -> setCaretPosition). Without this,
+     * programmatic value updates fired through onChange leave activeInputElement's
+     * selection at its stale position (typically end-of-string), so subsequent edits land in the wrong place -- most visible after an IME mid-text commit followed by {bksp}/{delete}. Gated on disableCaretPositioning for parity with caretEventHandler's DOM->internal sync below.
+     */
+    if(
+      !this.options.disableCaretPositioning &&
+      this.activeInputElement &&
+      typeof this.caretPosition === "number" && !Number.isNaN(this.caretPosition) && this.caretPosition >= 0 && !Number.isNaN(this.input[inputName]?.length ?? -1) && this.caretPosition <= this.input[inputName].length
+    ){
+      try{ this.activeInputElement.setSelectionRange(this.caretPosition, this.caretPosition); }catch{}
+
+      if(this.options.debug){
+        console.log("DOM caret synced", this.caretPosition);
       }
     }
 

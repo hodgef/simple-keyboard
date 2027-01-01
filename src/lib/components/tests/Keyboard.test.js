@@ -1669,4 +1669,48 @@ describe('Composition IME', () => {
     expect(keyboard.getCaretPosition()).toBe(4);
     expect(changes[changes.length - 1]).toBe("日ニホン本"); // external listeners get the inserted value, not an append
   });
+
+  it('keeps the bound input DOM caret in sync after {bksp}/{delete} following a mid-text commit', () => {
+    const dict = new Map([
+      ["にほん", [
+        { text: "日本", reading: "にほん", hint: "Japan", rank: 99, pos: [] },
+        { text: "ニホン", reading: "にほん", hint: "Nihon", rank: 50, pos: [] },
+      ]],
+    ]);
+    const engine = new Composition({ inputMode: "hiragana", dictionary: dict, liveKanji: true });
+    const keyboard = new Keyboard({
+      layout: { default: ["n i h o {enter} {bksp} {delete}"] },
+      ime: { mode: "composition", inputMode: "hiragana", engine },
+      useMouseEvents: true,
+    });
+
+    // First commit -> 日本; then mid-text commit at caret 1 -> 日ニホン本 @4.
+    ["n", "i", "h", "o", "n"].forEach((key) => keyboard.getButtonElement(key).onclick());
+    keyboard.getButtonElement("{enter}").onclick();
+    expect(keyboard.getInput()).toBe("日本");
+
+    keyboard.setCaretPosition(1);
+    ["n", "i", "h", "o", "n"].forEach((key) => keyboard.getButtonElement(key).onclick());
+    const nihonIndex = engine.choices().findIndex((c) => c.text === "ニホン");
+    engine.commit(nihonIndex);
+    expect(keyboard.getInput()).toBe("日ニホン本"); // @4
+
+    // Bind a mock bound-input element and spy on its DOM selection setter -- this is what a real (readonly) textarea exposes to simple-keyboard for caret sync.
+    const inputElem = document.createElement("input");
+    const setSelectionRangeSpy = jest.fn();
+    inputElem.setSelectionRange = setSelectionRangeSpy; // eslint-disable-line no-param-reassign -- intentional spy override for this assertion path only.
+    keyboard.activeInputElement = inputElem;
+
+    // {bksp} at caret @4 removes ん -> 日ニホ本; internal caret moves to @3 and the DOM selection must follow (not stay stale at end-of-string). Regression guard for mid-text IME commit + backspace/forward-delete -> cursor jumping to end.
+
+    keyboard.getButtonElement("{bksp}").onclick();
+    expect(keyboard.getInput()).toBe("日ニホ本");
+    expect(keyboard.getCaretPosition()).toBe(3);
+    expect(setSelectionRangeSpy).toHaveBeenCalledWith(3, 3); // DOM caret synced to @3, not stale @4/end
+
+    keyboard.getButtonElement("{delete}").onclick();
+    expect(keyboard.getInput()).toBe("日ニホ"); // forward-delete removed the char at index 3 (本)
+    expect(keyboard.getCaretPosition()).toBe(3);
+    expect(setSelectionRangeSpy).toHaveBeenLastCalledWith(3, 3); // DOM caret synced to @3 after forward-delete
+  });
 });
