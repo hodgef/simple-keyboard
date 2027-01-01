@@ -1713,4 +1713,66 @@ describe('Composition IME', () => {
     expect(keyboard.getCaretPosition()).toBe(3);
     expect(setSelectionRangeSpy).toHaveBeenLastCalledWith(3, 3); // DOM caret synced to @3 after forward-delete
   });
+
+  it('routes physical keyboard keydown through the composition path (direct typing)', () => {
+    const dict = new Map([
+      ["にほん", [{ text: "日本", reading: "にほん", hint: "Japan", rank: 99, pos: [] }]],
+    ]);
+    const engine = new Composition({ inputMode: "hiragana", dictionary: dict, liveKanji: true });
+    const changes = [];
+    const keyboard = new Keyboard({
+      layout: { default: ["n i h o {enter} {bksp}"] },
+      ime: { mode: "composition", inputMode: "hiragana", engine },
+      onChange: (input) => changes.push(input),
+      physicalKeyboardHighlight: true,
+      useMouseEvents: true,
+    });
+
+    // Focus a text field and mark it as this keyboard's active input so physical keys are in scope (mirrors clicking the bound input in-app).
+    const input = document.createElement("input");
+    input.type = "text";
+    document.body.appendChild(input);
+    input.focus();
+    keyboard.activeInputElement = input;
+
+    // Type "nihon" via PHYSICAL keydown events (not on-screen button clicks) -- must build the preedit through the same normal path.
+    ["n", "i", "h", "o", "n"].forEach((key) => {
+      keyboard.handleKeyDown(new KeyboardEvent("keydown", { key, bubbles: true }));
+    });
+    expect(engine.isActive()).toBe(true);
+    expect(keyboard.getInput()).toBe(""); // preedit only; nothing committed yet
+
+    // Commit via physical Enter -> core path inserts 日本.
+    keyboard.handleKeyDown(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(engine.isActive()).toBe(false); // preedit cleared after commit
+    expect(keyboard.getInput()).toBe("日本"); // committed text landed via core insertion path
+
+    // Physical backspace while a fresh preedit is active deletes from the preedit reading (not committed text).
+    keyboard.handleKeyDown(new KeyboardEvent("keydown", { key: "k", bubbles: true }));
+    expect(engine.isActive()).toBe(true);
+    keyboard.handleKeyDown(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true }));
+    expect(engine.isActive()).toBe(false); // reading emptied -> composition cancelled
+    expect(keyboard.getInput()).toBe("日本"); // committed text untouched
+  });
+
+  it('does not route physical keydown through composition when out of scope', () => {
+    const dict = new Map([
+      ["にほん", [{ text: "日本", reading: "にほん", hint: "Japan", rank: 99, pos: [] }]],
+    ]);
+    const engine = new Composition({ inputMode: "hiragana", dictionary: dict, liveKanji: true });
+    const keyboard = new Keyboard({
+      layout: { default: ["n i h o {enter} {bksp}"] },
+      ime: { mode: "composition", inputMode: "hiragana", engine },
+      physicalKeyboardHighlight: true,
+      useMouseEvents: true,
+    });
+
+    // No focused bound input / activeInputElement -> this keyboard's composition must NOT intercept unrelated physical keys.
+    keyboard.activeInputElement = null;
+
+    keyboard.handleKeyDown(new KeyboardEvent("keydown", { key: "n", bubbles: true }));
+
+    // Out of scope with no active preedit -> composition did not start from that physical key.
+    expect(engine.isActive()).toBe(false);
+  });
 });

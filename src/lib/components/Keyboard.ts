@@ -1284,10 +1284,35 @@ class SimpleKeyboard {
    * Event Handler: KeyDown
    */
   handleKeyDown(event: KeyboardHandlerEvent): void {
-    if (this.options.physicalKeyboardHighlight) {
-      this.physicalKeyboard.handleHighlightKeyDown(event);
-    }
-  }
+    if (!this.options.physicalKeyboardHighlight) return;
+
+    // Composition IME: route physical keys through the SAME normal path as an on-screen button press — handleButtonClicked -> composition.handleKey -> core insertion/caret logic. Direct keyboard typing then builds the preedit + candidates exactly like clicking keys does; there is deliberately no separate IME key path here. Only intercept while interacting with this keyboard's bound input/area or while a preedit is active, so unrelated text fields on the page are left alone.
+    if (this.composition) {
+      const ae = document.activeElement;
+      const inScope = !ae || ae === this.activeInputElement || (this.keyboardDOM && this.keyboardDOM.contains(ae)) || (this.activeInputElement && this.activeInputElement.contains(ae));
+
+      if (inScope || this.composition.isActive()) {
+        const compKey = this.mapPhysicalKeyToCompositionKey(event);
+
+        if (compKey != null) { event.preventDefault(); if (compKey === "{escape}") this.composition.cancel(); else this.handleButtonClicked(compKey, event); return; } } }
+
+    this.physicalKeyboard.handleHighlightKeyDown(event); }
+
+  /**
+   * Map a physical KeyboardEvent to a key the composition engine / normal path understands. Returns null for keys that should fall through to the browser / existing physical-highlight path (arrows, Tab, unhandled combos, etc.).
+   */
+  private mapPhysicalKeyToCompositionKey(
+    event: KeyboardHandlerEvent
+  ): string | null {
+    // Let browser shortcuts (copy/paste/etc.) and modifier combos pass through.
+    if (event.ctrlKey || event.metaKey || event.altKey) return null;
+
+    switch (event.key) { case "Backspace": return "{bksp}"; case "Enter": return "{enter}"; case " ": return "{space}"; case "Escape": return this.composition.isActive() ? "{escape}" : null; }
+
+    // Single printable character (letters, digits, punctuation) -> feed raw.
+    if (event.key.length === 1) return event.key;
+
+    return null; }
 
   /**
    * Event Handler: MouseUp
