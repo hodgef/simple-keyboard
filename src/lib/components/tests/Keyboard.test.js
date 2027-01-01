@@ -1630,4 +1630,43 @@ describe('Composition IME', () => {
     expect(keyboard.getInput()).toBe("日");
     expect(changes[changes.length - 1]).toBe("日"); // external listeners get the correct value
   });
+
+  it('commits a candidate at the cursor position (mid-text insert), not appended to the end', () => {
+    const dict = new Map([
+      ["にほん", [
+        { text: "日本", reading: "にほん", hint: "Japan", rank: 99, pos: [] },
+        { text: "ニホン", reading: "にほん", hint: "Nihon", rank: 50, pos: [] },
+      ]],
+    ]);
+    const engine = new Composition({ inputMode: "hiragana", dictionary: dict, liveKanji: true });
+    const changes = [];
+    const keyboard = new Keyboard({
+      layout: { default: ["n i h o {enter} {bksp}"] },
+      ime: { mode: "composition", inputMode: "hiragana", engine },
+      onChange: (input) => changes.push(input),
+      useMouseEvents: true,
+    });
+
+    // First commit: type nihon -> accept 日本 (appends to empty input).
+    ["n", "i", "h", "o", "n"].forEach((key) => keyboard.getButtonElement(key).onclick());
+    keyboard.getButtonElement("{enter}").onclick();
+    expect(keyboard.getInput()).toBe("日本");
+
+    // Move the cursor between 日|本 — simulates clicking in the bound textarea; in-app this is done by handleMouseUp syncing selectionStart/End into the internal caret.
+    keyboard.setCaretPosition(1);
+
+    // Second commit at the cursor: type nihon again, then accept ニホン. Preedit must not disturb committed text or caret.
+    ["n", "i", "h", "o", "n"].forEach((key) => keyboard.getButtonElement(key).onclick());
+    expect(engine.isActive()).toBe(true);
+    expect(keyboard.getInput()).toBe("日本");
+
+    const nihonIndex = engine.choices().findIndex((c) => c.text === "ニホン");
+    expect(nihonIndex).toBeGreaterThanOrEqual(0); // ニホン must be offered as a candidate for にほん
+    engine.commit(nihonIndex); // commit ニホン at caret position 1
+
+    // Must INSERT at the cursor (日 + ニホン + 本), NOT append to the end (日本ニホン). Caret advances past the inserted text.
+    expect(keyboard.getInput()).toBe("日ニホン本");
+    expect(keyboard.getCaretPosition()).toBe(4);
+    expect(changes[changes.length - 1]).toBe("日ニホン本"); // external listeners get the inserted value, not an append
+  });
 });

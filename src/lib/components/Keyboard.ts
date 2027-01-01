@@ -241,25 +241,61 @@ class SimpleKeyboard {
       const inputName = this.options.inputName || this.defaultName;
       const target = {
         getText: () => this.input[inputName] || "",
-        getSelection: () => ({ start: null, end: null }),
+        // Reflect the REAL internal caret/selection so commits land at the user's
+        // cursor and replace any selection — not always at the end of input. This is
+        // kept in sync from the bound textarea by handleMouseUp (setCaretPosition).
+        getSelection: () => ({ start: this.caretPosition, end: this.caretPositionEnd }),
+        // Position the internal caret (engine calls this before committing). Nulls mean "end".
+        setSelection: (start: number | null, end: number | null) => {
+          const len = (this.input[inputName] || "").length;
+          const s = start == null ? len : start;
+          const e = end == null ? s : end;
+          this.setCaretPosition(s, e);
+        },
+        // Insert committed text through core's NORMAL insertion machinery — the same
+        // utilities.getUpdatedInput(...) call used for regular key presses below (~line 595).
+        // That reuses core's tested caret-positioning + selection-replacement logic so an IME
+        // commit behaves exactly like typing text at the cursor. There is deliberately NO separate
+        // append/caretslam path here; insertion and caret movement are owned by core alone.
         insert: (text: string) => {
           const current = this.input[inputName] || "";
-          const newValue = current + text;
-          // Keep the internal input in sync with committed text. Otherwise commit() sees no change in getText() and bails out early (preedit stays active), and later normal key presses (e.g. {bksp}) operate on a stale empty buffer instead of the committed text.
-          this.setInput(newValue, inputName, true);
-          this.setCaretPosition(newValue.length, newValue.length);
+          const caretPos = this.caretPosition == null ? current.length : this.caretPosition;
+          const caretPosEnd = this.caretPositionEnd == null ? caretPos : this.caretPositionEnd;
+
+          // moveCaret=true advances core's internal caret past the inserted text via updateCaretPos().
+          const newValue = this.utilities.getUpdatedInput(
+            text, current, caretPos, caretPosEnd, true
+          );
+
+          this.setInput(newValue, inputName); // syncs instances when enabled
+
           if (typeof this.options.onChange === "function") {
-            this.options.onChange(newValue);
+            this.options.onChange(this.getInput(inputName, true));
+          } else if (typeof this.options.onChangeAll === "function") {
+            this.options.onChangeAll(this.getAllInputs());
+          }
+
+          // Keep any bound textarea's selection aligned with core's new caret position.
+          // (Core already moved the internal caret via moveCaret above; nothing else to reconcile.)
+          if (this.activeInputElement) {
+            const pos = this.caretPosition == null ? newValue.length : this.caretPosition;
+            try { this.activeInputElement.setSelectionRange(pos, pos); } catch {} /* non-textarea */
           }
         },
+        // Replace the ENTIRE input with text (engine uses this in undo() to restore a prior state).
+        // Caret is set to the end here; the engine follows up with setSelection() to restore it.
         setInput: (text: string) => {
-          this.setInput(text, inputName, true);
-          this.setCaretPosition(text.length, text.length);
+          this.setInput(text, inputName); // syncs instances when enabled
+          this.setCaretPosition(text.length);
           if (typeof this.options.onChange === "function") {
-            this.options.onChange(text);
+            this.options.onChange(this.getInput(inputName, true));
+          } else if (typeof this.options.onChangeAll === "function") {
+            this.options.onChangeAll(this.getAllInputs());
+          }
+          if (this.activeInputElement) {
+            try { this.activeInputElement.setSelectionRange(text.length, text.length); } catch {} /* non-textarea */
           }
         },
-        setSelection: () => {},
         getInputName: () => inputName,
       };
       if ((this.composition as any).setTarget) {
