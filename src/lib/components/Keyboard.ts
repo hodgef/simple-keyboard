@@ -1307,7 +1307,7 @@ class SimpleKeyboard {
     // Let browser shortcuts (copy/paste/etc.) and modifier combos pass through.
     if (event.ctrlKey || event.metaKey || event.altKey) return null;
 
-    switch (event.key) { case "Backspace": return "{bksp}"; case "Enter": return "{enter}"; case " ": return "{space}"; case "Escape": return this.composition.isActive() ? "{escape}" : null; }
+    switch (event.key) { case "Backspace": return "{bksp}"; case "Enter": return "{enter}"; case " ": return "{space}"; case "Escape": return this.composition.isActive() ? "{escape}" : null; case "ArrowRight": return this.options.physicalKeyboardCandidateArrows && this.composition.isActive() ? "{next}" : null; case "ArrowLeft": return this.options.physicalKeyboardCandidateArrows && this.composition.isActive() ? "{prev}" : null; }
 
     // Single printable character (letters, digits, punctuation) -> feed raw.
     if (event.key.length === 1) return event.key;

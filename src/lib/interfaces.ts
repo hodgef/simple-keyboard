@@ -266,6 +266,13 @@ export interface KeyboardOptions {
     physicalKeyboardHighlightPressUsePointerEvents?: boolean;
 
     /**
+     * When true, physical left/right arrow keys navigate the IME candidate list
+     * (composition mode) and Enter accepts the currently selected candidate. Only
+     * active while a preedit exists; otherwise arrows move the caret normally.
+     */
+    physicalKeyboardCandidateArrows?: boolean;
+
+    /**
      * Define the text color that the physical keyboard highlighted key should have.
      */
     physicalKeyboardHighlightTextColor?: string;

@@ -1775,4 +1775,48 @@ describe('Composition IME', () => {
     // Out of scope with no active preedit -> composition did not start from that physical key.
     expect(engine.isActive()).toBe(false);
   });
+
+  it('navigates IME candidates with physical arrow keys and accepts the selected one', () => {
+    const dict = new Map([
+      ["か", [
+        { text: "可", reading: "か", hint: "kanji", rank: 99, pos: [] },
+        { text: "科", reading: "か", hint: "kanji", rank: 98, pos: [] },
+        { text: "課", reading: "か", hint: "kanji", rank: 97, pos: [] },
+      ]],
+    ]);
+    const engine = new Composition({ inputMode: "hiragana", dictionary: dict, liveKanji: true });
+    const keyboard = new Keyboard({
+      layout: { default: ["k a {enter} {bksp}"] },
+      ime: { mode: "composition", inputMode: "hiragana", engine },
+      physicalKeyboardHighlight: true,
+      physicalKeyboardCandidateArrows: true, // <-- feature under test (configurable in core)
+      useMouseEvents: true,
+    });
+
+    const input = document.createElement("input"); input.type = "text"; document.body.appendChild(input); input.focus();
+    keyboard.activeInputElement = input;
+
+    // Build a preedit with multiple candidates via physical typing ("ka" -> か + kanji candidates).
+    ["k", "a"].forEach((key) => keyboard.handleKeyDown(new KeyboardEvent("keydown", { key, bubbles: true })));
+    expect(engine.isActive()).toBe(true);
+
+    const state0 = engine.getState(); const len = state0.choices.length; expect(len).toBeGreaterThan(1);
+
+    // Physical ArrowRight advances the active candidate by one WITHOUT committing. Asserted relative to auto-select's starting index so it holds regardless of which candidate auto-selects first.
+    keyboard.handleKeyDown(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    expect(engine.isActive()).toBe(true); // navigation does not commit
+    expect(engine.getState().active).toBe((state0.active + 1) % len);
+
+    // Physical ArrowLeft wraps back to the original active candidate.
+    keyboard.handleKeyDown(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    expect(engine.getState().active).toBe(state0.active);
+
+    // Navigate to a specific candidate and accept THAT one with Enter through the core insertion path. Choices are stable across navigation (only active changes), so read the target text up front from state0's array at the index we navigate to.
+    const targetIndex = (state0.active + 1) % len;
+    const expectedText = state0.choices[targetIndex].text;
+    keyboard.handleKeyDown(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    keyboard.handleKeyDown(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(engine.isActive()).toBe(false); // committed + preedit cleared
+    expect(keyboard.getInput()).toBe(expectedText); // the navigated-to candidate was accepted
+  });
 });

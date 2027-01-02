@@ -202,6 +202,12 @@ class SuggestionBar {
 
                 // Update arrow visibility
                 this.updateArrows();
+
+                // Keep the active candidate visible while navigating (physical ←/→).
+                const activeBtn = this.candidatesEl.querySelector(".hg-suggestion-item-active");
+                if (activeBtn && typeof (activeBtn as HTMLElement).scrollIntoView === "function") {
+                    (activeBtn as HTMLElement).scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" });
+                }
             } else {
                 if (this.leftArrowEl) this.leftArrowEl.style.display = "none";
                 if (this.rightArrowEl) this.rightArrowEl.style.display = "none";
