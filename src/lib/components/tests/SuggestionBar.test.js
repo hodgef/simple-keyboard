@@ -484,7 +484,7 @@ describe("SuggestionBar", () => {
       expect(buttons[1].textContent).toBe("にほん");
     });
 
-    it("filters out romaji preedit from candidates", () => {
+    it("keeps all candidates and hides the preedit when the romaji preedit matches one", () => {
       const bar = createBar({
         ime: { mode: "composition", engine: { handleKey: jest.fn() } },
       });
@@ -504,12 +504,16 @@ describe("SuggestionBar", () => {
       );
 
       const buttons = target.querySelectorAll(".hg-suggestion-item");
-      // "nihon" filtered out, "日本" kept
-      expect(buttons.length).toBe(1);
-      expect(buttons[0].textContent).toBe("日本");
+      // No candidate is removed; the redundant preedit strip is hidden instead.
+      expect(buttons.length).toBe(2);
+      expect(buttons[0].textContent).toBe("nihon");
+      expect(buttons[1].textContent).toBe("日本");
+
+      const preeditEl = target.querySelector(".hg-suggestion-preedit");
+      expect(preeditEl.style.display).toBe("none");
     });
 
-    it("keeps hiragana form even if it matches preedit", () => {
+    it("hides the preedit when it matches a suggestion", () => {
       const bar = createBar({
         ime: { mode: "composition", engine: { handleKey: jest.fn() } },
       });
@@ -529,8 +533,13 @@ describe("SuggestionBar", () => {
       );
 
       const buttons = target.querySelectorAll(".hg-suggestion-item");
-      // Both kept: "にほん" has Hiragana hint, "日本" doesn't match preedit
+      // All candidates are kept; only the redundant preedit strip is hidden.
       expect(buttons.length).toBe(2);
+      expect(buttons[0].textContent).toBe("にほん");
+      expect(buttons[1].textContent).toBe("日本");
+
+      const preeditEl = target.querySelector(".hg-suggestion-preedit");
+      expect(preeditEl.style.display).toBe("none");
     });
 
     it("calls composition.commit when a candidate is selected", () => {
@@ -560,7 +569,7 @@ describe("SuggestionBar", () => {
       expect(commitMock).toHaveBeenCalled();
     });
 
-    it("adjusts active index when preedit is filtered out", () => {
+    it("preserves the active index when the preedit is hidden for a matching candidate", () => {
       const bar = createBar({
         ime: { mode: "composition", engine: { handleKey: jest.fn() } },
       });
@@ -580,8 +589,12 @@ describe("SuggestionBar", () => {
       );
 
       const buttons = target.querySelectorAll(".hg-suggestion-item");
-      // "nihon" filtered out, so active index 1 becomes 0
-      expect(buttons[0].classList.contains("hg-suggestion-item-active")).toBe(true);
+      // No candidate is removed, so the active index (1) stays on 日本; only the preedit strip is hidden.
+      expect(buttons.length).toBe(2);
+      expect(buttons[1].classList.contains("hg-suggestion-item-active")).toBe(true);
+
+      const preeditEl = target.querySelector(".hg-suggestion-preedit");
+      expect(preeditEl.style.display).toBe("none");
     });
   });
 

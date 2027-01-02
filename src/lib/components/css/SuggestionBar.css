@@ -102,6 +102,15 @@
   opacity: 0.85;
 }
 
+.hg-suggestion-preedit-active {
+  background: var(--sbg-item-hover);
+  font-weight: 600;
+}
+
+.hg-suggestion-preedit-active:hover {
+  background: var(--sbg-item-hover);
+}
+
 .hg-suggestion-chevron {
   position: absolute;
   right: 6px;

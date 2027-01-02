@@ -113,6 +113,26 @@ describe("Composition state machine", () => {
     expect(target._text()).toBe("日本語");
   });
 
+  test("single-syllable input keeps the reading selected (no kanji autoselect)", () => {
+    const target = makeTarget("");
+    const c = new Composition({ target, liveKanji: true });
+    "ka".split("").forEach(k => c.handleKey(k));
+    // Reading か is choices[0]; a single syllable stays selected instead of jumping to the first kanji 可, so what you typed is highlighted.
+    expect(c.getState().active).toBe(0);
+    expect(c.isConverted()).toBe(false);
+    c.commit();
+    expect(target._text()).toBe("か");
+  });
+
+  test("multi-syllable input still auto-selects a kanji candidate", () => {
+    const target = makeTarget("");
+    const c = new Composition({ target, liveKanji: true });
+    "nihongo".split("").forEach(k => c.handleKey(k));
+    // Multi-syllable words keep the liveKanji autoselect so Enter commits a kanji by default.
+    expect(c.isConverted()).toBe(true);
+    expect(c.getState().active).toBeGreaterThan(0);
+  });
+
   test("cancel clears the preedit without touching the input", () => {
     const target = makeTarget("hello");
     const c = new Composition({ target });

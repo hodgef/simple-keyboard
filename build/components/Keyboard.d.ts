@@ -205,6 +205,10 @@ declare class SimpleKeyboard {
      */
     handleKeyDown(event: KeyboardHandlerEvent): void;
     /**
+     * Map a physical KeyboardEvent to a key the composition engine / normal path understands. Returns null for keys that should fall through to the browser / existing physical-highlight path (arrows, Tab, unhandled combos, etc.).
+     */
+    private mapPhysicalKeyToCompositionKey;
+    /**
      * Event Handler: MouseUp
      */
     handleMouseUp(event: KeyboardHandlerEvent): void;

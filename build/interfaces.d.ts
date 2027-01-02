@@ -41,6 +41,10 @@ export interface CompositionEngine {
     commit(index?: number): boolean;
     clear(): void;
     destroy(): void;
+    /** Whether a composition (preedit) is currently active. */
+    isActive(): boolean;
+    /** Cancel the current composition, discarding the preedit without committing. */
+    cancel(): void;
     /** Register a callback for composition state changes (preedit + candidates). */
     setOnChange?(callback: (state: {
         hasInput: boolean;
@@ -249,6 +253,12 @@ export interface KeyboardOptions {
      * Whether physicalKeyboardHighlightPress should use pointer events to trigger buttons.
      */
     physicalKeyboardHighlightPressUsePointerEvents?: boolean;
+    /**
+     * When true, physical left/right arrow keys navigate the IME candidate list
+     * (composition mode) and Enter accepts the currently selected candidate. Only
+     * active while a preedit exists; otherwise arrows move the caret normally.
+     */
+    physicalKeyboardCandidateArrows?: boolean;
     /**
      * Define the text color that the physical keyboard highlighted key should have.
      */

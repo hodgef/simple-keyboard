@@ -1560,10 +1560,11 @@ describe('Composition IME', () => {
       keyboard.getButtonElement(key).onclick();
     });
 
-    // Verify the preedit line is rendered
+    // Verify the reading is rendered as a candidate; since it equals its own suggestion, the redundant preedit strip is hidden instead of shown twice.
     const preedit = document.querySelector(".hg-suggestion-preedit");
     expect(preedit).toBeTruthy();
-    expect(preedit.textContent).toBe("konnichiwa");
+    expect(preedit.style.display).toBe("none");
+    expect(document.querySelector(".hg-suggestion-item").textContent).toBe("konnichiwa");
 
     // Verify the input is empty (the preedit is not committed yet)
     expect(keyboard.getInput()).toBe("");
@@ -1594,7 +1595,9 @@ describe('Composition IME', () => {
     keyboard.getButtonElement("o").onclick();
     
     const preedit = document.querySelector(".hg-suggestion-preedit");
-    expect(preedit.textContent).toBe("ko");
+    // "ko" equals its own suggestion, so the preedit strip is hidden and the reading shows as a candidate.
+    expect(preedit.style.display).toBe("none");
+    expect(document.querySelector(".hg-suggestion-item").textContent).toBe("ko");
 
     // Cancel composition via the engine
     engine.cancel();
@@ -1818,5 +1821,43 @@ describe('Composition IME', () => {
     keyboard.handleKeyDown(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     expect(engine.isActive()).toBe(false); // committed + preedit cleared
     expect(keyboard.getInput()).toBe(expectedText); // the navigated-to candidate was accepted
+  });
+
+  it('navigates to the preedit with physical ArrowLeft and accepts the reading with Enter', () => {
+    const dict = new Map([
+      ["か", [
+        { text: "可", reading: "か", hint: "kanji", rank: 99, pos: [] },
+        { text: "科", reading: "か", hint: "kanji", rank: 98, pos: [] },
+        { text: "課", reading: "か", hint: "kanji", rank: 97, pos: [] },
+      ]],
+    ]);
+    const engine = new Composition({ inputMode: "hiragana", dictionary: dict, liveKanji: true });
+    const keyboard = new Keyboard({
+      layout: { default: ["k a {enter} {bksp}"] },
+      ime: { mode: "composition", inputMode: "hiragana", engine },
+      physicalKeyboardHighlight: true,
+      physicalKeyboardCandidateArrows: true, // <-- feature under test (configurable in core)
+      useMouseEvents: true,
+    });
+
+    const input = document.createElement("input"); input.type = "text"; document.body.appendChild(input); input.focus();
+    keyboard.activeInputElement = input;
+
+    // Build a preedit ("ka" -> か + kanji candidates).
+    ["k", "a"].forEach((key) => keyboard.handleKeyDown(new KeyboardEvent("keydown", { key, bubbles: true })));
+    expect(engine.isActive()).toBe(true);
+
+    const state0 = engine.getState();
+
+    // Walk back from the auto-selected candidate to candidate 0 (ArrowLeft x state0.active), then one more step lands on the preedit (-1) — the first visual item, left of candidate 0.
+    for (let i = 0; i < state0.active + 1; i++) {
+        keyboard.handleKeyDown(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    }
+    expect(engine.getState().active).toBe(-1); // preedit/reading selected (first visual item)
+
+    // Enter accepts the preedit -> commits the reading (か), not a kanji candidate — exactly what the preedit showed.
+    keyboard.handleKeyDown(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(engine.isActive()).toBe(false); // committed + preedit cleared
+    expect(keyboard.getInput()).toBe(state0.visiblePreedit); // exactly what the preedit showed
   });
 });

@@ -100,7 +100,10 @@ export declare class Composition {
      *  - "cancelled": the composition was cancelled.
      *  - "noop":      the host should handle the key normally (insert it).
      */
-    handleKey(key: string): "inserted" | "committed" | "cancelled" | "noop";
+    handleKey(key: string): {
+        handled: boolean;
+        action?: string;
+    } | null;
     edit(value: string): void;
     /** Reconcile a native-field edit with the romaji source. */
     reconcileEdit(visible: string): void;

@@ -37,6 +37,10 @@ export interface CompositionEngine {
     commit(index?: number): boolean;
     clear(): void;
     destroy(): void;
+    /** Whether a composition (preedit) is currently active. */
+    isActive(): boolean;
+    /** Cancel the current composition, discarding the preedit without committing. */
+    cancel(): void;
     /** Register a callback for composition state changes (preedit + candidates). */
     setOnChange?(callback: (state: { hasInput: boolean; visiblePreedit?: string; choices?: { text: string; reading: string; hint: string }[]; active?: number; [key: string]: any }) => void): void;
 }

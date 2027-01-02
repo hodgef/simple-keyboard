@@ -170,6 +170,12 @@ class SuggestionBar {
             }
         }
 
+        // Highlight the preedit when it is the active selection (activeIndex === -1). The preedit is the first visual item, left of candidate 0.
+        if (this.preeditEl) {
+            if (preedit && activeIndex === -1) this.preeditEl.classList.add("hg-suggestion-preedit-active");
+            else this.preeditEl.classList.remove("hg-suggestion-preedit-active");
+        }
+
         // Update candidates
         if (this.candidatesEl) {
             this.candidatesEl.innerHTML = "";
@@ -203,10 +209,12 @@ class SuggestionBar {
                 // Update arrow visibility
                 this.updateArrows();
 
-                // Keep the active candidate visible while navigating (physical ←/→).
-                const activeBtn = this.candidatesEl.querySelector(".hg-suggestion-item-active");
+                // Keep the active selection visible while navigating (physical ←/→). When the preedit is active (-1) there is no active candidate to scroll to — the preedit sits outside the scroll region and is always visible, so just ensure it's at the start.
+                const activeBtn = activeIndex === -1 ? null : this.candidatesEl.querySelector(".hg-suggestion-item-active");
                 if (activeBtn && typeof (activeBtn as HTMLElement).scrollIntoView === "function") {
                     (activeBtn as HTMLElement).scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" });
+                } else if (activeIndex === -1 && this.preeditEl && typeof (this.preeditEl as HTMLElement).scrollIntoView === "function") {
+                    (this.preeditEl as HTMLElement).scrollIntoView({ inline: "start", block: "nearest", behavior: "instant" });
                 }
             } else {
                 if (this.leftArrowEl) this.leftArrowEl.style.display = "none";
@@ -274,28 +282,23 @@ class SuggestionBar {
             return;
         }
 
-        // Filter out the romaji preedit from candidates to avoid duplicates,
-        // but keep the hiragana form (user may want to explicitly select it).
+        // If the preedit is identical to one of its own suggestions, hide the PREEDIT — that exact text is already shown as a candidate, so showing both would be a duplicate (suggestion !== preedit). All candidates are always kept; only the redundant preedit strip is suppressed in that case.
         const preeditText = state.visiblePreedit || "";
-        const candidates = (state.choices || [])
-            .filter(c => c.text !== preeditText || c.hint?.startsWith("Hiragana"))
-            .map(c => c.text);
-        // Adjust activeIndex since we may have removed one candidate
-        const removedIndex = (state.choices || []).findIndex(c => c.text === preeditText && !c.hint?.startsWith("Hiragana"));
-        const adjustedActive = removedIndex >= 0 && removedIndex < (state.active || 0) 
-            ? (state.active || 0) - 1 
-            : (state.active || 0);
+        const originalChoices = state.choices || [];
+        const candidates = originalChoices.map(c => c.text);
+        const preeditIsSuggestion = preeditText !== "" && originalChoices.some(c => c.text === preeditText);
+        const displayPreedit = preeditIsSuggestion ? "" : preeditText;
+        // When there is no visible preedit, an "active" of -1 (preedit selected) has nothing to highlight — clamp it onto candidate 0 so navigation still shows a selection instead of nothing lit up.
+        const rawActive = state.active || 0;
+        const adjustedActive = (!displayPreedit && rawActive < 0) ? 0 : rawActive;
 
         this.show({
             candidates,
-            preedit: preeditText,
+            preedit: displayPreedit,
             activeIndex: adjustedActive,
             targetElement,
             onSelect: (_candidate, index) => {
-                // Map back to original index (accounting for removed preedit)
-                // Only adjust if a candidate was actually removed
-                const originalIndex = removedIndex >= 0 && index >= removedIndex ? index + 1 : index;
-                this.composition?.commit(originalIndex);
+                this.composition?.commit(index);
             },
         });
     }

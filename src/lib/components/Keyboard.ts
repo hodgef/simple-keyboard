@@ -1306,6 +1306,8 @@ class SimpleKeyboard {
   ): string | null {
     // Let browser shortcuts (copy/paste/etc.) and modifier combos pass through.
     if (event.ctrlKey || event.metaKey || event.altKey) return null;
+    // Only called while a composition engine exists (guarded by the caller); assert it so isActive() below type-checks.
+    if (!this.composition) return null;
 
     switch (event.key) { case "Backspace": return "{bksp}"; case "Enter": return "{enter}"; case " ": return "{space}"; case "Escape": return this.composition.isActive() ? "{escape}" : null; case "ArrowRight": return this.options.physicalKeyboardCandidateArrows && this.composition.isActive() ? "{next}" : null; case "ArrowLeft": return this.options.physicalKeyboardCandidateArrows && this.composition.isActive() ? "{prev}" : null; }
 
