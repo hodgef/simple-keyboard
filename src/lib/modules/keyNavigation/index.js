@@ -272,6 +272,20 @@ class SimpleKeyboardKeyNavigation {
       module.onKeyDown = e => {
         if (!keyboard.options.enableKeyNavigation) return;
 
+        // While an IME composition preedit is active and candidate arrows are enabled,
+        // Left/Right move through the candidate list and Enter/space commits the active
+        // candidate — core's physical-keyboard path handles that. Don't move the key marker
+        // or press a key here, or it would fight the candidate navigation. (Up/Down still move
+        // the marker so you can navigate keys while a preedit is open.)
+        const imeActive = !!(
+          keyboard.composition &&
+          typeof keyboard.composition.isActive === "function" &&
+          keyboard.composition.isActive()
+        );
+        if (imeActive && keyboard.options.physicalKeyboardCandidateArrows) {
+          if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Enter" || e.key === " ") return;
+        }
+
         const map = {
           ArrowUp: "up",
           ArrowDown: "down",
